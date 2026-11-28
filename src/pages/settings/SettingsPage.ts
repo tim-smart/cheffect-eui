@@ -209,30 +209,37 @@ const SettingFieldNoDeps = Html.component({
   },
   view: (h, model) => {
     const stored = h.queries.value
+    const label = h.label
+      .attr("for", h.props.name)
+      .class(labelClass())
+      .children(h.props.label)
+    // The field waits for what's stored, so it never shows empty first
+    if (model.draft === null && !AsyncResult.isSuccess(stored)) {
+      return h.div
+        .class("flex flex-col gap-2")
+        .children(label, h.div.class(cn(inputClass(), "opacity-50")))
+    }
     const value =
       model.draft !== null
         ? Redacted.value(model.draft)
         : AsyncResult.isSuccess(stored)
           ? Redacted.value(stored.value)
           : ""
-    return h.form
-      .attr("novalidate", "")
-      .class("flex flex-col gap-2")
-      .on("submit", SettingFieldMessage.RequestedSave())
-      .children(
-        h.label
-          .attr("for", h.props.name)
-          .class(labelClass())
-          .children(h.props.label),
-        h.input
-          .attrs({ id: h.props.name, type: h.props.type })
-          .class(inputClass())
-          .value(value)
-          .on("input", ({ value }) =>
-            SettingFieldMessage.UpdatedText({ text: Redacted.make(value) }),
-          )
-          .on("blur", SettingFieldMessage.RequestedSave()),
-      )
+    // Saved on blur or Enter, as the reference app does
+    return h.div.class("flex flex-col gap-2").children(
+      label,
+      h.input
+        .attrs({ id: h.props.name, type: h.props.type })
+        .class(inputClass())
+        .value(value)
+        .on("input", ({ value }) =>
+          SettingFieldMessage.UpdatedText({ text: Redacted.make(value) }),
+        )
+        .on("keydown", ({ key }) =>
+          key === "Enter" ? SettingFieldMessage.RequestedSave() : undefined,
+        )
+        .on("blur", SettingFieldMessage.RequestedSave()),
+    )
   },
 })
 
