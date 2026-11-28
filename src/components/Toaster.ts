@@ -1,104 +1,207 @@
-import { Component, UiSchema } from "@effect/ui"
+/**
+ * The app's toasts, drawn with the ui-kit `ToastProvider`. The provider owns
+ * the list, the timers, the stacking and the ARIA. `ToastRelay`, inside its
+ * closure, passes on what `lib/toast` posts from anywhere in the app.
+ */
+import { Component, Subscription, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Layer, Schema } from "effect"
+import { ToastProvider } from "@effect/ui-kit"
+import { Layer, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { CircleAlert, CircleCheck, LoaderCircle, X } from "lucide"
+import { toastRequests } from "@/lib/toast"
+import { DismissedToast, PressToast, ToastButtonLabels } from "@/queries/Toasts"
 import { Icon } from "./Icon"
-import { PressToast, Toasts } from "@/queries/Toasts"
+
+const ToastRelayMessage = UiSchema.TaggedEnum({
+  PostedToast: {
+    toast: Schema.Struct({
+      id: Schema.String,
+      title: Schema.String,
+      description: Schema.optional(Schema.String),
+      type: Schema.String,
+      timeout: Schema.Finite,
+      priority: Schema.Literals(["low", "high"]),
+    }),
+  },
+  ClosedToast: { id: Schema.String },
+})
+
+const ToastRelay = Html.component({
+  name: "ToastRelay",
+  model: Schema.Null,
+  message: ToastRelayMessage,
+  restore: false,
+}).make({
+  init: () => null,
+  update: {
+    PostedToast: ($, { toast }) =>
+      $.send(ToastProvider, { _tag: "RequestedAdd", toast }),
+    ClosedToast: ($, { id }) =>
+      $.send(ToastProvider, { _tag: "RequestedClose", id }),
+  },
+  subscriptions: () => [
+    Subscription.make(
+      "toastRequests",
+      toastRequests.pipe(
+        Stream.map((request) =>
+          request._tag === "Add"
+            ? ToastRelayMessage.PostedToast({ toast: request.toast })
+            : ToastRelayMessage.ClosedToast({ id: request.id }),
+        ),
+      ),
+    ),
+  ],
+  view: (h) => h.span.attr("hidden", ""),
+})
 
 const ToasterMessage = UiSchema.TaggedEnum({
-  ClickedAction: { id: Schema.String },
-  ClickedCancel: { id: Schema.String },
-  ClickedClose: { id: Schema.String },
+  ClickedToastAction: { id: Schema.String },
+  ClickedToastCancel: { id: Schema.String },
+  DismissedToast: { id: Schema.String },
 })
 
 const ToasterNoDeps = Html.component({
   name: "Toaster",
   model: Schema.Null,
   message: ToasterMessage,
-  queries: { toasts: { query: Toasts, args: () => ({}), restore: false } },
+  queries: {
+    labels: { query: ToastButtonLabels, args: () => ({}), restore: false },
+  },
   restore: false,
 }).make({
   init: () => null,
   update: {
-    ClickedAction: ($, { id }) =>
+    ClickedToastAction: ($, { id }) =>
       $.run(PressToast.make({ id, button: "action" })),
-    ClickedCancel: ($, { id }) =>
+    ClickedToastCancel: ($, { id }) =>
       $.run(PressToast.make({ id, button: "cancel" })),
-    ClickedClose: ($, { id }) =>
-      $.run(PressToast.make({ id, button: "close" })),
+    DismissedToast: ($, { id }) => $.run(DismissedToast.make({ id })),
   },
   view: (h) => {
-    const toasts = AsyncResult.isSuccess(h.queries.toasts)
-      ? h.queries.toasts.value
-      : []
-    // Above the tab bar on phones, in the corner on desktops
-    return h.section
-      .attr("aria-label", "Notifications")
-      .attr("aria-live", "polite")
-      .class(
-        "fixed z-50 left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+5rem)] md:bottom-6 md:left-auto md:right-6 md:translate-x-0 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2 pointer-events-none",
-      )
-      .children(
-        toasts.map((entry) =>
-          h.div
-            .key(entry.id)
-            .attr("role", entry.kind === "error" ? "alert" : "status")
-            .class(
-              "pointer-events-auto flex items-start gap-3 rounded-xl border border-border bg-popover text-popover-foreground p-4 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-200",
+    const labels = AsyncResult.isSuccess(h.queries.labels)
+      ? h.queries.labels.value
+      : {}
+    return ToastProvider(h, {
+      props: { limit: 4 },
+      onEmit: { Dismissed: ({ id }) => ToasterMessage.DismissedToast({ id }) },
+      view: (toasts) =>
+        h.div(
+          ToastRelay(h, { key: "relay" }),
+          // Above the tab bar on phones, in the corner on desktops. The
+          // viewport is a popover, so its box is reset here
+          toasts
+            .viewport(
+              h.div.class(
+                "toaster m-0 border-0 p-0 bg-transparent overflow-visible inset-auto fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom)+5rem)] md:bottom-6 md:left-auto md:right-6 md:translate-x-0 w-[calc(100%-2rem)] max-w-sm",
+              ),
             )
             .children(
-              entry.kind === "success" &&
-                Icon(h, CircleCheck, { class: "size-4 mt-0.5 text-primary" }),
-              entry.kind === "error" &&
-                Icon(h, CircleAlert, {
-                  class: "size-4 mt-0.5 text-destructive",
+              h.div.class("flex flex-col-reverse gap-2").children(
+                toasts.toasts.map((toast) => {
+                  const buttons = labels[toast.id]
+                  return toasts
+                    .root({
+                      element: h.div.class(
+                        "outline-none motion-safe:transition-all motion-safe:duration-200 data-[starting-style]:opacity-0 data-[starting-style]:translate-y-2 data-[ending-style]:opacity-0 data-[limited]:hidden",
+                      ),
+                      toast,
+                    })
+                    .children(
+                      toasts
+                        .content({
+                          element: h.div.class(
+                            "flex items-start gap-3 rounded-xl border border-border bg-popover text-popover-foreground p-4 shadow-lg",
+                          ),
+                          toast,
+                        })
+                        .children(
+                          toast.type === "success" &&
+                            Icon(h, CircleCheck, {
+                              class: "size-4 mt-0.5 text-primary",
+                            }),
+                          toast.type === "error" &&
+                            Icon(h, CircleAlert, {
+                              class: "size-4 mt-0.5 text-destructive",
+                            }),
+                          toast.type === "loading" &&
+                            Icon(h, LoaderCircle, {
+                              class:
+                                "size-4 mt-0.5 motion-safe:animate-spin text-muted-foreground",
+                            }),
+                          h.div.class("flex-1 min-w-0").children(
+                            toasts
+                              .title({
+                                element: h.p.class("text-sm font-medium"),
+                                toast,
+                              })
+                              .children(toast.title ?? ""),
+                            toast.description !== undefined &&
+                              toasts
+                                .description({
+                                  element: h.p.class(
+                                    "mt-0.5 text-[13px] text-muted-foreground",
+                                  ),
+                                  toast,
+                                })
+                                .children(toast.description),
+                          ),
+                          buttons?.cancel !== undefined &&
+                            toasts
+                              .action({
+                                element: h.button.class(
+                                  "shrink-0 rounded-md px-2 h-7 text-xs font-medium bg-muted hover:bg-muted/70 cursor-pointer",
+                                ),
+                                toast,
+                              })
+                              .on(
+                                "click",
+                                ToasterMessage.ClickedToastCancel({
+                                  id: toast.id,
+                                }),
+                              )
+                              .children(buttons.cancel),
+                          buttons?.action !== undefined &&
+                            toasts
+                              .action({
+                                element: h.button.class(
+                                  "shrink-0 rounded-md px-2 h-7 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer",
+                                ),
+                                toast,
+                              })
+                              .on(
+                                "click",
+                                ToasterMessage.ClickedToastAction({
+                                  id: toast.id,
+                                }),
+                              )
+                              .children(buttons.action),
+                          toast.type !== "loading" &&
+                            toasts
+                              .close({
+                                element: h.button.class(
+                                  "shrink-0 -m-1 p-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer",
+                                ),
+                                toast,
+                              })
+                              .attr("aria-label", "Close")
+                              .children(Icon(h, X, { class: "size-3.5" })),
+                        ),
+                    )
                 }),
-              entry.kind === "loading" &&
-                Icon(h, LoaderCircle, {
-                  class:
-                    "size-4 mt-0.5 motion-safe:animate-spin text-muted-foreground",
-                }),
-              h.div
-                .class("flex-1 min-w-0")
-                .children(
-                  h.p.class("text-sm font-medium").children(entry.title),
-                  entry.description !== undefined &&
-                    h.p
-                      .class("mt-0.5 text-[13px] text-muted-foreground")
-                      .children(entry.description),
-                ),
-              entry.cancelLabel !== undefined &&
-                h.button
-                  .attr("type", "button")
-                  .class(
-                    "shrink-0 rounded-md px-2 h-7 text-xs font-medium bg-muted hover:bg-muted/70 cursor-pointer",
-                  )
-                  .on("click", ToasterMessage.ClickedCancel({ id: entry.id }))
-                  .children(entry.cancelLabel),
-              entry.actionLabel !== undefined &&
-                h.button
-                  .attr("type", "button")
-                  .class(
-                    "shrink-0 rounded-md px-2 h-7 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer",
-                  )
-                  .on("click", ToasterMessage.ClickedAction({ id: entry.id }))
-                  .children(entry.actionLabel),
-              entry.kind !== "loading" &&
-                h.button
-                  .attr("type", "button")
-                  .attr("aria-label", "Close")
-                  .class(
-                    "shrink-0 -m-1 p-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer",
-                  )
-                  .on("click", ToasterMessage.ClickedClose({ id: entry.id }))
-                  .children(Icon(h, X, { class: "size-3.5" })),
+              ),
             ),
         ),
-      )
+    })
   },
 })
 
 export const Toaster = ToasterNoDeps.pipe(
-  Component.provide(Layer.mergeAll(Toasts.layer, PressToast.layer)),
+  Component.provide(
+    Layer.mergeAll(
+      ToastButtonLabels.layer,
+      PressToast.layer,
+      DismissedToast.layer,
+    ),
+  ),
 )

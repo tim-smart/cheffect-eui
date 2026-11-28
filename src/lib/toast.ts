@@ -2,23 +2,20 @@
  * Toasts that any module can post, with sonner's call shape: `toast(title)`,
  * `toast.success`, `toast.error`, `toast.loading` and `toast.dismiss`.
  * Passing an existing `id` replaces that toast, so a loading toast turns into
- * its result. The `Toaster` component shows `toasts`.
+ * its result.
  *
- * Callbacks stay in this module, keyed by toast id, so the list itself is
- * plain data. The `Toaster` reads it through the `Toasts` query.
+ * The ui-kit `ToastProvider` owns the toasts on screen, their timers and
+ * their stacking, and only takes requests from components below it. So this
+ * module keeps the requests, and the `Toaster` relays them to the provider
+ * through a Subscription. Buttons stay here, keyed by toast id, so what
+ * reaches the provider is plain data.
  */
+import * as Effect from "effect/Effect"
+import * as Queue from "effect/Queue"
+import * as Stream from "effect/Stream"
 import * as Cell from "./Cell"
 
 export type ToastKind = "default" | "success" | "error" | "loading"
-
-export interface ToastEntry {
-  readonly id: string
-  readonly kind: ToastKind
-  readonly title: string
-  readonly description: string | undefined
-  readonly actionLabel: string | undefined
-  readonly cancelLabel: string | undefined
-}
 
 export interface ToastButton {
   readonly label: string
@@ -35,19 +32,54 @@ export interface ToastOptions {
   readonly onDismiss?: (() => void) | undefined
 }
 
-export const toasts: Cell.Cell<ReadonlyArray<ToastEntry>> = Cell.of<
-  ReadonlyArray<ToastEntry>
->([])
+/** A toast as the provider takes it, in `RequestedAdd` */
+export interface ToastContent {
+  readonly id: string
+  readonly title: string
+  readonly description?: string
+  readonly type: ToastKind
+  readonly timeout: number
+  readonly priority: "low" | "high"
+}
 
-interface Handlers {
+export type ToastRequest =
+  | { readonly _tag: "Add"; readonly toast: ToastContent }
+  | { readonly _tag: "Close"; readonly id: string }
+
+/** The labels of each shown toast's buttons, by toast id */
+export interface ToastLabels {
+  readonly action: string | undefined
+  readonly cancel: string | undefined
+}
+
+export const toastLabels: Cell.Cell<ReadonlyMap<string, ToastLabels>> = Cell.of<
+  ReadonlyMap<string, ToastLabels>
+>(new Map())
+
+interface Shown {
+  readonly content: ToastContent
   readonly action: ToastButton | undefined
   readonly cancel: ToastButton | undefined
   readonly onDismiss: (() => void) | undefined
-  readonly timer: ReturnType<typeof setTimeout> | undefined
 }
 
-const handlers = new Map<string, Handlers>()
+const shown = new Map<string, Shown>()
+const listeners = new Set<(request: ToastRequest) => void>()
 let nextId = 0
+
+const publish = (request: ToastRequest) => {
+  for (const listener of listeners) listener(request)
+}
+
+const syncLabels = () =>
+  toastLabels.set(
+    new Map(
+      Array.from(shown, ([id, entry]) => [
+        id,
+        { action: entry.action?.label, cancel: entry.cancel?.label },
+      ]),
+    ),
+  )
 
 const show = (
   kind: ToastKind,
@@ -55,53 +87,71 @@ const show = (
   options: ToastOptions = {},
 ): string => {
   const id = options.id === undefined ? `toast-${++nextId}` : String(options.id)
-  const previous = handlers.get(id)
-  if (previous?.timer !== undefined) clearTimeout(previous.timer)
   const duration =
     options.duration ??
     (kind === "loading" ? Infinity : kind === "error" ? 6000 : 4000)
-  handlers.set(id, {
+  const content: ToastContent = {
+    id,
+    title,
+    ...(options.description === undefined
+      ? {}
+      : { description: options.description }),
+    type: kind,
+    timeout: Number.isFinite(duration) ? duration : 0,
+    priority: kind === "error" ? "high" : "low",
+  }
+  shown.set(id, {
+    content,
     action: options.action,
     cancel: options.cancel,
     onDismiss: options.onDismiss,
-    timer: Number.isFinite(duration)
-      ? setTimeout(() => dismiss(id), duration)
-      : undefined,
   })
-  const entry: ToastEntry = {
-    id,
-    kind,
-    title,
-    description: options.description,
-    actionLabel: options.action?.label,
-    cancelLabel: options.cancel?.label,
-  }
-  toasts.update((list) =>
-    list.some((toast) => toast.id === id)
-      ? list.map((toast) => (toast.id === id ? entry : toast))
-      : [...list, entry].slice(-4),
-  )
+  syncLabels()
+  publish({ _tag: "Add", toast: content })
   return id
 }
 
-const dismiss = (id?: string | number): void => {
-  const ids =
-    id === undefined ? toasts.get().map((toast) => toast.id) : [String(id)]
-  for (const key of ids) {
-    const entry = handlers.get(key)
-    if (entry?.timer !== undefined) clearTimeout(entry.timer)
-    handlers.delete(key)
-    entry?.onDismiss?.()
-  }
-  toasts.update((list) => list.filter((toast) => !ids.includes(toast.id)))
+const forget = (id: string) => {
+  const entry = shown.get(id)
+  if (entry === undefined) return
+  shown.delete(id)
+  syncLabels()
+  entry.onDismiss?.()
 }
+
+const dismiss = (id?: string | number): void => {
+  const ids = id === undefined ? Array.from(shown.keys()) : [String(id)]
+  for (const key of ids) {
+    forget(key)
+    publish({ _tag: "Close", id: key })
+  }
+}
+
+/** Every request, starting with the toasts already shown, for the `Toaster` */
+export const toastRequests: Stream.Stream<ToastRequest> =
+  Stream.callback<ToastRequest>((queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        for (const { content } of shown.values()) {
+          Queue.offerUnsafe(queue, { _tag: "Add", toast: content })
+        }
+        const listener = (request: ToastRequest) =>
+          Queue.offerUnsafe(queue, request)
+        listeners.add(listener)
+        return listener
+      }),
+      (listener) => Effect.sync(() => listeners.delete(listener)),
+    ),
+  )
 
 /** Runs a toast's action or cancel button, then closes the toast */
 export const pressToastButton = (id: string, button: "action" | "cancel") => {
-  const entry = handlers.get(id)
-  entry?.[button]?.onClick()
+  shown.get(id)?.[button]?.onClick()
   dismiss(id)
 }
+
+/** The provider closed a toast: its close button, Escape or its timeout */
+export const toastDismissed = (id: string) => forget(id)
 
 export const toast = Object.assign(
   (title: string, options?: ToastOptions) => show("default", title, options),
