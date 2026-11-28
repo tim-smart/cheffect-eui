@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { createYouTubeHandler } from "../server/youtube"
+import { createYouTubeHandler } from "../server/youtube.ts"
 
 const id = "abcdefghijk"
 const snippet = {

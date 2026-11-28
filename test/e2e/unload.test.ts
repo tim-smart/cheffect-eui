@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 // Saving a recipe from an edit page, or deleting it from a recipe page, that
 // was opened directly (by URL) calls history.back(), which unloads the

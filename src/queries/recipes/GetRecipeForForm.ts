@@ -1,8 +1,8 @@
-import { findRecipe, type RecipeRepo } from "@/Recipes/Repo"
-import { recipesStream } from "@/Recipes/runtime"
-import { Recipe } from "@/domain/Recipe"
+import { Recipe } from "#domain/Recipe"
 import { Query } from "@effect/ui"
 import { Effect, Option, Schema, Stream } from "effect"
+import { findRecipe, type RecipeRepo } from "../../recipes/services/Repo.ts"
+import { recipesStream } from "../../recipes/services/runtime.ts"
 
 /** A live recipe to edit, or `null` when it's missing or deleted */
 export class GetRecipeForForm extends Query.StreamService<GetRecipeForForm>()(

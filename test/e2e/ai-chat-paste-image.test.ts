@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 // An image pasted into the chat input is attached and sent with the message.
 // A paste with text on the clipboard is left to paste the text.

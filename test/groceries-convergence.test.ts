@@ -7,29 +7,32 @@ import * as Schema from "effect/Schema"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { GroceriesLayer } from "@/Groceries"
+import { GroceriesLayer } from "../src/groceries/services/Handlers.ts"
 import {
   GroceryEvents,
   GroceryItemEvent,
   groceryItemChange,
   IngredientAisleEvent,
   IngredientAliasEvent,
-} from "@/Groceries/Events"
-import { canonicalName } from "@/Groceries/aliases"
-import { GroceryRepo } from "@/Groceries/Repo"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import type { GroceryAisle } from "@/domain/GroceryItem"
+} from "../src/groceries/services/Events.ts"
+import { canonicalName } from "../src/groceries/services/aliases.ts"
+import { GroceryRepo } from "../src/groceries/services/Repo.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import type { GroceryAisle } from "#domain/GroceryItem"
 import {
   GroceryItem,
   GroceryItemId,
   GroceryItemIdFromString,
-} from "@/domain/GroceryItem"
-import { RecipeId } from "@/domain/Recipe"
-import { generateUuidBytes } from "@/lib/Id"
-import { planGroceryAdds } from "@/Groceries/tidy"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry } from "./harness/eventlog"
-import { type MakeLayer, converge, only, pick } from "./harness/convergence"
+} from "#domain/GroceryItem"
+import { RecipeId } from "#domain/Recipe"
+import { generateUuidBytes } from "#domain/Id"
+import { planGroceryAdds } from "../src/groceries/services/tidy.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry } from "./harness/eventlog.ts"
+import { type MakeLayer, converge, only, pick } from "./harness/convergence.ts"
 
 // The Groceries handlers converge whatever order remote entries arrive in. A
 // patch on an item that's missing does nothing, and a remove hard-deletes,

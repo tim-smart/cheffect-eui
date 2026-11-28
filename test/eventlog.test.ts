@@ -18,11 +18,15 @@ import {
   layerJournal,
   loadOrCreateIdentity,
   resolveSyncUrl,
-} from "@/EventLog"
-import { QueryBuilder, databaseBlocked, layerDatabase } from "@/IndexedDb"
-import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
-import { RecipeExtractJob } from "@/domain/RecipeExtractJob"
-import { freshIndexedDb, layerFreshIndexedDb } from "./harness/indexeddb"
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  databaseBlocked,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipeExtractJobRepo } from "../src/recipes/services/ExtractJobRepo.ts"
+import { RecipeExtractJob } from "#domain/RecipeExtractJob"
+import { freshIndexedDb, layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // The identity is a kvs setting like the server URL and Enable Sync: it is
 // read and written through the schema store that `Atom.kvs` uses, so the

@@ -1,6 +1,6 @@
-import * as Model from "effect/schema/Model"
 import * as Schema from "effect/Schema"
-import { UuidBytes, UuidFromString, uuidString } from "@/lib/Id"
+import * as Model from "effect/schema/Model"
+import { UuidBytes, UuidFromString, uuidString } from "./Id.ts"
 
 export const AiMemoryEntryId = UuidBytes("AiMemoryEntryId")
 export type AiMemoryEntryId = typeof AiMemoryEntryId.Type

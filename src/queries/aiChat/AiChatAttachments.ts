@@ -1,6 +1,6 @@
-import * as Cell from "@/lib/Cell"
 import { Query } from "@effect/ui"
 import { Schema, Stream } from "effect"
+import * as Cell from "../../lib/Cell.ts"
 
 // -----------------------------------------------------------------------------
 // Attachments

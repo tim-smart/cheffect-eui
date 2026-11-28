@@ -1,12 +1,16 @@
-import { MealPlanRepo } from "@/MealPlan/Repo"
-import { adjustWeek, viewedWeek, weekStream } from "@/MealPlan/mealPlan"
-import type { RecipeRepo } from "@/Recipes/Repo"
-import { mealPlanWeekStart } from "@/Settings"
-import type { SettingsRepo } from "@/Settings/Repo"
-import { MealPlanDayNote } from "@/domain/MealPlanDayNote"
-import { MealPlanEntry } from "@/domain/MealPlanEntry"
+import { MealPlanDayNote } from "#domain/MealPlanDayNote"
+import { MealPlanEntry } from "#domain/MealPlanEntry"
 import { Query } from "@effect/ui"
 import { DateTime, Effect, Option, Schema, Stream } from "effect"
+import { MealPlanRepo } from "../../mealPlan/services/Repo.ts"
+import {
+  adjustWeek,
+  viewedWeek,
+  weekStream,
+} from "../../mealPlan/services/mealPlan.ts"
+import type { RecipeRepo } from "../../recipes/services/Repo.ts"
+import type { SettingsRepo } from "../../settings/services/Repo.ts"
+import { mealPlanWeekStart } from "../../settings/services/Settings.ts"
 
 /** Today, at midnight in this time zone */
 export const today = (): DateTime.Utc =>

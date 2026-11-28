@@ -1,8 +1,11 @@
-import { RecipeRepo, searchRecipes } from "@/Recipes/Repo"
-import { recipeSortBySetting, recipesStream } from "@/Recipes/runtime"
-import { Recipe, SortByValue } from "@/domain/Recipe"
+import { Recipe, SortByValue } from "#domain/Recipe"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { RecipeRepo, searchRecipes } from "../../recipes/services/Repo.ts"
+import {
+  recipeSortBySetting,
+  recipesStream,
+} from "../../recipes/services/runtime.ts"
 
 /**
  * The saved recipes matching `query`, in the order the user picked, which is

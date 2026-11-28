@@ -6,10 +6,10 @@
  * failing fields from them with `invalidPaths` on every render, so an error
  * is never stored and goes as soon as the field is fixed.
  */
+import { inputClass, labelClass, textareaClass } from "#components/ui/input"
 import type { Html } from "@effect/ui/html"
 import * as Schema from "effect/Schema"
-import { inputClass, labelClass, textareaClass } from "@/components/ui/input"
-import { cn } from "@/lib/utils"
+import { cn } from "./utils.ts"
 
 // -----------------------------------------------------------------------------
 // Validation

@@ -4,10 +4,10 @@
 import * as Schema from "effect/Schema"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
-import { Ingredient, IngredientsComponent, Recipe, Step } from "@/domain/Recipe"
-import { Rating } from "@/domain/Rating"
-import { generateUuidBytes } from "@/lib/Id"
-import { RecipeRow } from "@/Recipes/Table"
+import { Ingredient, IngredientsComponent, Recipe, Step } from "#domain/Recipe"
+import { Rating } from "#domain/Rating"
+import { generateUuidBytes } from "#domain/Id"
+import { RecipeRow } from "../src/recipes/services/Table.ts"
 
 const words = [
   "chicken",

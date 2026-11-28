@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, withSeededApp } from "./harness"
+import { hasChromium, withSeededApp } from "./harness.ts"
 
 // A recipe photo that fails to load must leave the chef-hat placeholder in
 // its thumbnail, not an empty square. The meal plan and menu pages render

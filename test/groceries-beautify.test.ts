@@ -3,20 +3,23 @@ import * as assert from "node:assert/strict"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import { EventLogClient, writeEvent } from "@/EventLog"
-import { beautifyGroceries } from "@/Groceries/groceries"
-import { GroceryRepo } from "@/Groceries/Repo"
-import { addGroceryItems } from "@/Groceries/runtime"
+import {
+  EventLogClient,
+  writeEvent,
+} from "../src/database/services/EventLog.ts"
+import { beautifyGroceries } from "../src/groceries/services/groceries.ts"
+import { GroceryRepo } from "../src/groceries/services/Repo.ts"
+import { addGroceryItems } from "../src/groceries/services/runtime.ts"
 import {
   GroceryItem,
   GroceryItemId,
   PANTRY_GROCERY_LIST_NAME,
-} from "@/domain/GroceryItem"
-import { RecipeId } from "@/domain/Recipe"
-import { generateUuidBytes } from "@/lib/Id"
-import { SettingEvent } from "@/Settings/Events"
-import { SettingsRepo } from "@/Settings/Repo"
-import { layerCheffect } from "./harness/cheffect"
+} from "#domain/GroceryItem"
+import { RecipeId } from "#domain/Recipe"
+import { generateUuidBytes } from "#domain/Id"
+import { SettingEvent } from "../src/settings/services/Events.ts"
+import { SettingsRepo } from "../src/settings/services/Repo.ts"
+import { layerCheffect } from "./harness/cheffect.ts"
 
 const item = (name: string, fields: Partial<GroceryItem> = {}) =>
   new GroceryItem({

@@ -1,7 +1,7 @@
-import { listNamesStream } from "@/Groceries/groceries"
-import { PANTRY_GROCERY_LIST_NAME } from "@/domain/GroceryItem"
+import { PANTRY_GROCERY_LIST_NAME } from "#domain/GroceryItem"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { listNamesStream } from "../../groceries/services/groceries.ts"
 
 /** The lists recipe ingredients can go on: every list but the pantry, with
  * `null` for the default one */

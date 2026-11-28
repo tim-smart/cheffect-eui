@@ -5,7 +5,7 @@ import {
   hasChromium,
   journalSettled,
   withSeededApp,
-} from "./harness"
+} from "./harness.ts"
 
 // The meal plan keeps its seven day rows while the weeks change under them,
 // so what a row holds has to go with the day, not the row: a note being

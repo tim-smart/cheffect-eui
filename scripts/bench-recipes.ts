@@ -8,8 +8,8 @@
 // every keystroke and sort change.
 
 import * as Schema from "effect/Schema"
-import { decodeRecipes, searchRecipes } from "@/Recipes/Repo"
-import { encodeRows, makeLibrary, rowsSchema } from "./recipeLibrary"
+import { decodeRecipes, searchRecipes } from "../src/recipes/services/Repo.ts"
+import { encodeRows, makeLibrary, rowsSchema } from "./recipeLibrary.ts"
 
 // Warm up, then take the median, so JIT and GC pauses don't skew it.
 const time = (run: () => unknown): number => {

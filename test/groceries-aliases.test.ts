@@ -5,20 +5,20 @@ import {
   canonicalName,
   decodeAliases,
   type IngredientAliases,
-} from "@/Groceries/aliases"
-import { autocomplete, inPantry } from "@/Groceries/Repo"
-import type { IngredientAliasRow } from "@/Groceries/Table"
-import { planGroceryAdds } from "@/Groceries/tidy"
+} from "../src/groceries/services/aliases.ts"
+import { autocomplete, inPantry } from "../src/groceries/services/Repo.ts"
+import type { IngredientAliasRow } from "../src/groceries/services/Table.ts"
+import { planGroceryAdds } from "../src/groceries/services/tidy.ts"
 import {
   GroceryItem,
   GroceryItemId,
   PANTRY_GROCERY_LIST_NAME,
-} from "@/domain/GroceryItem"
+} from "#domain/GroceryItem"
 import {
   ingredientAliasKey,
   type IngredientAliasSource,
-} from "@/domain/IngredientAlias"
-import { generateUuidBytes } from "@/lib/Id"
+} from "#domain/IngredientAlias"
+import { generateUuidBytes } from "#domain/Id"
 
 const alias = (
   source: IngredientAliasSource,

@@ -1,6 +1,6 @@
-import { checkedIngredients } from "@/Recipes/runtime"
 import { Query } from "@effect/ui"
 import { HashSet, Schema, Stream } from "effect"
+import { checkedIngredients } from "../../recipes/services/runtime.ts"
 
 /** The ingredient ids ticked off on a recipe's page */
 export class RecipeCheckedIngredients extends Query.StreamService<RecipeCheckedIngredients>()(

@@ -5,7 +5,7 @@ import {
   hasChromium,
   journalSettled,
   withSeededApp,
-} from "./harness"
+} from "./harness.ts"
 import fixture from "../fixtures/openai-web-search-stream.json" with { type: "json" }
 
 // Tool calls the assistant makes show as rows in the chat. A row's state

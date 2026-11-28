@@ -1,12 +1,15 @@
-import { groceryCurrentList } from "@/Groceries/currentList"
-import { listNamesStream, listStream } from "@/Groceries/groceries"
-import { GroceryServices } from "@/Groceries/write"
-import type { RecipeRepo } from "@/Recipes/Repo"
-import { recipesStream } from "@/Recipes/runtime"
-import { GroceryItem } from "@/domain/GroceryItem"
-import { uuidString } from "@/lib/Id"
+import { GroceryItem } from "#domain/GroceryItem"
+import { uuidString } from "#domain/Id"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { groceryCurrentList } from "../../groceries/services/currentList.ts"
+import {
+  listNamesStream,
+  listStream,
+} from "../../groceries/services/groceries.ts"
+import { GroceryServices } from "../../groceries/services/write.ts"
+import type { RecipeRepo } from "../../recipes/services/Repo.ts"
+import { recipesStream } from "../../recipes/services/runtime.ts"
 
 export const GroceryAisleGroup = Schema.Struct({
   name: Schema.String,

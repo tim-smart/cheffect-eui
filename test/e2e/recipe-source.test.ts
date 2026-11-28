@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, withSeededApp } from "./harness"
+import { hasChromium, withSeededApp } from "./harness.ts"
 
 // A recipe's source is shown on its page even when it has no link. The
 // seeded recipes name a source but have no URL.

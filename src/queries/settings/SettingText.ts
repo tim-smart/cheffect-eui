@@ -1,25 +1,8 @@
-import type { AppServices } from "@/AppServices"
-import {
-  aiChatModel,
-  aiCountry,
-  mealPlanWeekStart,
-  openAiApiKey,
-  openAiApiUrl,
-  openAiModel,
-} from "@/Settings"
 import { Query } from "@effect/ui"
 import { Effect, Redacted, Schema, Stream } from "effect"
+import type { AppServices } from "../../AppServices.ts"
+import { textSettings } from "../../settings/services/Settings.ts"
 
-// The settings Settings shows as text, by name. Each reads and writes the text
-// its input holds, through the setting's `schemaInput`.
-const textSettings = {
-  openAiApiKey,
-  openAiApiUrl,
-  aiChatModel,
-  openAiModel,
-  aiCountry,
-  mealPlanWeekStart,
-} as const
 export const SettingName = Schema.Literals([
   "openAiApiKey",
   "openAiApiUrl",

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import * as Model from "effect/schema/Model"
-import { UuidBytes, UuidFromString } from "@/lib/Id"
+import { UuidBytes, UuidFromString } from "./Id.ts"
 
 export const RecipeExtractJobId = UuidBytes("RecipeExtractJobId")
 export type RecipeExtractJobId = typeof RecipeExtractJobId.Type

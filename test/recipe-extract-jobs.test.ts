@@ -6,9 +6,12 @@ import * as Option from "effect/Option"
 import * as Stream from "effect/Stream"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
-import { layerFreshIndexedDb, rawRequest } from "./harness/indexeddb"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipeExtractJobRepo } from "../src/recipes/services/ExtractJobRepo.ts"
+import { layerFreshIndexedDb, rawRequest } from "./harness/indexeddb.ts"
 
 // A URL import that fails is recorded and leaves the pending queue, so it is
 // not run again on every load. Jobs stored before failures were recorded

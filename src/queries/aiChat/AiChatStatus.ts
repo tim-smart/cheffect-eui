@@ -1,8 +1,11 @@
-import { isInactiveChanges, lastActive } from "@/AiChat/AiChatService"
-import { isAiEnabledChanges } from "@/services/AiHelpers"
-import type { SettingsRepo } from "@/Settings/Repo"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { isAiEnabledChanges } from "../../ai/services/AiHelpers.ts"
+import {
+  isInactiveChanges,
+  lastActive,
+} from "../../aiChat/services/AiChatService.ts"
+import type { SettingsRepo } from "../../settings/services/Repo.ts"
 
 /**
  * Whether the chat can be used, which needs an OpenAI API key, and whether it

@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 import fixture from "../fixtures/openai-web-search-stream.json" with { type: "json" }
 
 // OpenAI runs web searches itself, so their results arrive in the assistant

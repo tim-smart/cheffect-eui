@@ -5,7 +5,7 @@ import {
   findRecipeJsonLd,
   pageText,
   pageTextLimit,
-} from "@/Recipes/extractFromHtml"
+} from "../src/recipes/services/extractFromHtml.ts"
 
 // A URL import reads the page's schema.org Recipe JSON-LD when it has one and
 // falls back to the visible page text otherwise.

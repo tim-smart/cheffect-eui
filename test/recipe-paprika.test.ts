@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
-import { recipesFromPaprika } from "@/Recipes/paprika"
+import { recipesFromPaprika } from "../src/recipes/services/paprika.ts"
 
 // A Paprika export is a zip of gzipped JSON recipes with plain-text
 // ingredients and directions. `export.paprikarecipes` holds two: a carrot cake

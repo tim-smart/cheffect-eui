@@ -10,8 +10,8 @@ import * as fs from "node:fs"
 import * as Schema from "effect/Schema"
 import type * as Event from "effect/eventlog/Event"
 import * as prettier from "prettier"
-import { CheffectEvents } from "@/EventLog"
-import { eventSamples } from "../test/fixtures/event-samples"
+import { CheffectEvents } from "../src/database/services/EventLog.ts"
+import { eventSamples } from "../test/fixtures/event-samples.ts"
 
 const fixturesPath = new URL(
   "../test/fixtures/eventlog-events.json",

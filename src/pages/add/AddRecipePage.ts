@@ -1,35 +1,20 @@
-import { writeEvent } from "@/EventLog"
-import { RecipeEvent } from "@/Recipes/Events"
+import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { Effect, Schema } from "effect"
+import { writeEvent } from "../../database/services/EventLog.ts"
 import {
   RecipeForm,
   RecipeFormDraft,
   RecipeFormHeader,
+  decodeDraft,
   emptyRecipeDraft,
-} from "@/Recipes/Form"
-import { Recipe } from "@/domain/Recipe"
-import { RecipeFormSchema, RecipeInsert } from "@/domain/RecipeForm"
-import { toast } from "@/lib/toast"
-import { AppRoute } from "@/routes"
-import { Command, Head, Router, UiSchema, Component } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Effect, Schema } from "effect"
+  leaveRecipeForm,
+  reportSaveFailure,
+} from "../../recipes/components/Form.ts"
+import { RecipeEvent } from "../../recipes/services/Events.ts"
+import { AppRoute } from "../../routes.ts"
 
 type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
-// The draft has been checked by the form, so a failure here is a bug
-const decodeDraft = (draft: RecipeFormDraft): Recipe =>
-  Schema.decodeSync(RecipeInsert)(
-    Schema.decodeUnknownSync(RecipeFormSchema)(draft),
-  )
-const reportFailure = <A>(effect: Effect.Effect<A, unknown>) =>
-  effect.pipe(
-    Effect.tapCause(Effect.logError),
-    Effect.catchCause(() =>
-      Effect.sync(() => {
-        toast.error("Couldn't save the recipe")
-        return null
-      }),
-    ),
-  )
 /** Saves a new recipe; succeeds with its id, or `null` when it failed */
 export class AddRecipe extends Command.Service<AddRecipe>()(
   "recipes/AddRecipe",
@@ -48,23 +33,15 @@ export class AddRecipe extends Command.Service<AddRecipe>()(
             const recipe = decodeDraft(draft)
             yield* writeEvent(RecipeEvent.set(recipe))
             return recipe.idString
-          }).pipe(Effect.provideContext(context), reportFailure),
+          }).pipe(Effect.provideContext(context), reportSaveFailure),
     ),
   )
 }
-/**
- * Leaves the form: back where the user came from, or to the recipe when the
- * form was opened directly. The edit is persisted first, since going back
- * can leave the document.
- */
-export const LeaveRecipeForm = Command.make(
-  "recipes/LeaveRecipeForm",
+/** Leaves the form, with `leaveRecipeForm` */
+export const LeaveAddRecipe = Command.make(
+  "recipes/LeaveAddRecipe",
   { args: { fallback: Schema.String } },
-  ({ fallback }) =>
-    Effect.sync(() => {
-      if (window.history.length > 1) window.history.back()
-      else window.location.assign(fallback)
-    }),
+  ({ fallback }) => leaveRecipeForm(fallback),
 )
 export const AddRecipePageMessage = UiSchema.TaggedEnum({
   ClickedBack: {},
@@ -79,7 +56,7 @@ export const AddRecipePageNoDeps = Html.component({
   init: () => ({ saved: false }),
   update: {
     ClickedBack: ($) =>
-      $.run(LeaveRecipeForm.make({ fallback: "/" }).pipe(Command.asNoop)),
+      $.run(LeaveAddRecipe.make({ fallback: "/" }).pipe(Command.asNoop)),
     SubmittedRecipe: ($, { draft }) =>
       $.run(
         AddRecipe.make({ draft }).pipe(

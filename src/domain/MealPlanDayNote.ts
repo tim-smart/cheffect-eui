@@ -1,12 +1,12 @@
-import * as Model from "effect/schema/Model"
-import * as Schema from "effect/Schema"
 import * as DateTime from "effect/DateTime"
+import * as Schema from "effect/Schema"
+import * as Model from "effect/schema/Model"
 import {
   generateUuidBytes,
   UuidBytes,
   UuidFromString,
   uuidString,
-} from "@/lib/Id"
+} from "./Id.ts"
 
 export const MealPlanDayNoteId = UuidBytes("MealPlanDayNoteId")
 export type MealPlanDayNoteId = typeof MealPlanDayNoteId.Type

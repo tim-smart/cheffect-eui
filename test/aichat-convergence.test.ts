@@ -7,14 +7,17 @@ import * as Prompt from "effect/ai/Prompt"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { AiChatEvents, AiChatTurnEvent } from "@/AiChat/Events"
-import { AiChatLayer } from "@/AiChat/Handlers"
-import { AiChatRepo } from "@/AiChat/Repo"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { AiChatTurnIdFromString } from "@/domain/AiChatTurn"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog"
-import type { MakeLayer } from "./harness/convergence"
+import { AiChatEvents, AiChatTurnEvent } from "../src/aiChat/services/Events.ts"
+import { AiChatLayer } from "../src/aiChat/services/Handlers.ts"
+import { AiChatRepo } from "../src/aiChat/services/Repo.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { AiChatTurnIdFromString } from "#domain/AiChatTurn"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog.ts"
+import type { MakeLayer } from "./harness/convergence.ts"
 
 // History is the turns sorted by the time their writer saved them, with the
 // turn id as the tiebreak, so every device reads the same conversation

@@ -3,34 +3,44 @@ import * as Duration from "effect/Duration"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 import * as Prompt from "effect/ai/Prompt"
-import { AiChatTurnEvent, AiMemoryEntryEvent } from "@/AiChat/Events"
-import type { EventPayload } from "@/EventLog"
+import {
+  AiChatTurnEvent,
+  AiMemoryEntryEvent,
+} from "../../src/aiChat/services/Events.ts"
+import type { EventPayload } from "../../src/database/services/EventLog.ts"
 import {
   GroceryAisleOrderEvent,
   GroceryItemEvent,
   IngredientAisleEvent,
   IngredientAliasEvent,
-} from "@/Groceries/Events"
-import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "@/MealPlan/Events"
-import { MenuDayNoteEvent, MenuEntryEvent, MenuEvent } from "@/Menus/Events"
-import { RecipeEditEvent, RecipeEvent } from "@/Recipes/Events"
-import { SettingEvent } from "@/Settings/Events"
-import { TimerEvent } from "@/Timers/Events"
-import { AiChatTurnIdFromString } from "@/domain/AiChatTurn"
+} from "../../src/groceries/services/Events.ts"
 import {
-  AiMemoryEntry,
-  AiMemoryEntryIdFromString,
-} from "@/domain/AiMemoryEntry"
-import { GroceryItem, GroceryItemIdFromString } from "@/domain/GroceryItem"
+  MealPlanDayNoteEvent,
+  MealPlanEntryEvent,
+} from "../../src/mealPlan/services/Events.ts"
+import {
+  MenuDayNoteEvent,
+  MenuEntryEvent,
+  MenuEvent,
+} from "../../src/menus/services/Events.ts"
+import {
+  RecipeEditEvent,
+  RecipeEvent,
+} from "../../src/recipes/services/Events.ts"
+import { SettingEvent } from "../../src/settings/services/Events.ts"
+import { TimerEvent } from "../../src/timers/services/Events.ts"
+import { AiChatTurnIdFromString } from "#domain/AiChatTurn"
+import { AiMemoryEntry, AiMemoryEntryIdFromString } from "#domain/AiMemoryEntry"
+import { GroceryItem, GroceryItemIdFromString } from "#domain/GroceryItem"
 import {
   MealPlanDayNote,
   MealPlanDayNoteIdFromString,
-} from "@/domain/MealPlanDayNote"
-import { MealPlanEntryIdFromString } from "@/domain/MealPlanEntry"
-import { Menu, MenuIdFromString } from "@/domain/Menu"
-import { MenuDayNote, MenuDayNoteIdFromString } from "@/domain/MenuDayNote"
-import { MenuEntry, MenuEntryIdFromString } from "@/domain/MenuEntry"
-import { Rating } from "@/domain/Rating"
+} from "#domain/MealPlanDayNote"
+import { MealPlanEntryIdFromString } from "#domain/MealPlanEntry"
+import { Menu, MenuIdFromString } from "#domain/Menu"
+import { MenuDayNote, MenuDayNoteIdFromString } from "#domain/MenuDayNote"
+import { MenuEntry, MenuEntryIdFromString } from "#domain/MenuEntry"
+import { Rating } from "#domain/Rating"
 import {
   Ingredient,
   IngredientsComponent,
@@ -38,8 +48,8 @@ import {
   RecipeEdit,
   RecipeIdFromString,
   Step,
-} from "@/domain/Recipe"
-import { Timer, TimerIdFromString } from "@/domain/Timer"
+} from "#domain/Recipe"
+import { Timer, TimerIdFromString } from "#domain/Timer"
 
 // A `set`, a `patch` and a `remove` per row event, for
 // `scripts/capture-event-fixtures.ts`. Sets fill every field, with non-null

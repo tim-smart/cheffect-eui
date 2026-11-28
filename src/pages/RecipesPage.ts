@@ -1,16 +1,16 @@
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { SortBy, SortByValue } from "@/domain/Recipe"
-import { SearchRecipes } from "@/queries/recipes/SearchRecipes"
-import { recipeSortBySetting } from "@/Recipes/runtime"
-import { RecipeTile } from "@/Recipes/Tiles"
-import { AppRoute } from "@/routes"
+import { Icon } from "#components/Icon"
+import { buttonClass } from "#components/ui/button"
+import { SortBy, SortByValue } from "#domain/Recipe"
+import { SearchRecipes } from "#queries/recipes/SearchRecipes"
 import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
 import { Menu } from "@effect/ui-kit"
 import { Html, HtmlSubscription } from "@effect/ui/html"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ArrowDownWideNarrow, Check, ChefHat, Search, X } from "lucide"
+import { RecipeTile } from "../recipes/components/Tiles.ts"
+import { recipeSortBySetting } from "../recipes/services/runtime.ts"
+import { AppRoute } from "../routes.ts"
 
 export class SetRecipeSortBy extends Command.Service<SetRecipeSortBy>()(
   "recipes/SetRecipeSortBy",

@@ -1,9 +1,9 @@
+import { Icon } from "#components/Icon"
+import { buttonClass } from "#components/ui/button"
 import { Head } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { ChefHat } from "lucide"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
 
 export const NotFoundPage = Html.component({
   name: "NotFoundPage",

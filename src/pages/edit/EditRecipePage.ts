@@ -1,43 +1,29 @@
-import { writeEvent } from "@/EventLog"
-import { recipeUpdate } from "@/Recipes/Events"
+import { Icon } from "#components/Icon"
+import { buttonClass } from "#components/ui/button"
+import { Recipe } from "#domain/Recipe"
+import { GetRecipeForForm } from "#queries/recipes/GetRecipeForForm"
+import { Command, Component, Head, UiSchema } from "@effect/ui"
+import { Html } from "@effect/ui/html"
+import { DateTime, Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Save } from "lucide"
+import { writeEvent } from "../../database/services/EventLog.ts"
 import {
   NoRecipeFound,
   RecipeForm,
   RecipeFormDraft,
   RecipeFormHeader,
   RecipeFormSkeleton,
+  decodeDraft,
   draftFromRecipe,
+  leaveRecipeForm,
   recipeFormId,
-} from "@/Recipes/Form"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { Recipe } from "@/domain/Recipe"
-import { RecipeFormSchema, RecipeInsert } from "@/domain/RecipeForm"
-import { toast } from "@/lib/toast"
-import { GetRecipeForForm } from "@/queries/recipes/GetRecipeForForm"
-import { recipeHref } from "@/routes"
-import { Command, Head, UiSchema, Component } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { DateTime, Effect, Schema, Layer } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Save } from "lucide"
+  reportSaveFailure,
+} from "../../recipes/components/Form.ts"
+import { recipeUpdate } from "../../recipes/services/Events.ts"
+import { recipeHref } from "../../routes.ts"
 
 type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
-// The draft has been checked by the form, so a failure here is a bug
-const decodeDraft = (draft: RecipeFormDraft): Recipe =>
-  Schema.decodeSync(RecipeInsert)(
-    Schema.decodeUnknownSync(RecipeFormSchema)(draft),
-  )
-const reportFailure = <A>(effect: Effect.Effect<A, unknown>) =>
-  effect.pipe(
-    Effect.tapCause(Effect.logError),
-    Effect.catchCause(() =>
-      Effect.sync(() => {
-        toast.error("Couldn't save the recipe")
-        return null
-      }),
-    ),
-  )
 /** Saves an edit to a recipe; succeeds with whether it was saved */
 export class SaveRecipe extends Command.Service<SaveRecipe>()(
   "recipes/SaveRecipe",
@@ -67,7 +53,7 @@ export class SaveRecipe extends Command.Service<SaveRecipe>()(
             return true
           }).pipe(
             Effect.provideContext(context),
-            reportFailure,
+            reportSaveFailure,
             Effect.map((saved) => saved === true),
           ),
     ),
@@ -95,7 +81,7 @@ export const EditRecipePageNoDeps = Html.component({
   update: {
     ClickedBack: ($) =>
       $.run(
-        LeaveRecipeForm.make({ fallback: recipeHref($.props.id) }).pipe(
+        LeaveEditRecipe.make({ fallback: recipeHref($.props.id) }).pipe(
           Command.asNoop,
         ),
       ),
@@ -110,7 +96,7 @@ export const EditRecipePageNoDeps = Html.component({
     CompletedSaveRecipe: ($, { saved }) =>
       saved
         ? $.evolve({ saved: true }).run(
-            LeaveRecipeForm.make({ fallback: recipeHref($.props.id) }).pipe(
+            LeaveEditRecipe.make({ fallback: recipeHref($.props.id) }).pipe(
               Command.asNoop,
             ),
           )
@@ -153,19 +139,11 @@ export const EditRecipePageNoDeps = Html.component({
   },
 })
 
-/**
- * Leaves the form: back where the user came from, or to the recipe when the
- * form was opened directly. The edit is persisted first, since going back
- * can leave the document.
- */
-export const LeaveRecipeForm = Command.make(
-  "recipes/LeaveRecipeForm",
+/** Leaves the form, with `leaveRecipeForm` */
+export const LeaveEditRecipe = Command.make(
+  "recipes/LeaveEditRecipe",
   { args: { fallback: Schema.String } },
-  ({ fallback }) =>
-    Effect.sync(() => {
-      if (window.history.length > 1) window.history.back()
-      else window.location.assign(fallback)
-    }),
+  ({ fallback }) => leaveRecipeForm(fallback),
 )
 
 export const EditRecipePage = EditRecipePageNoDeps.pipe(

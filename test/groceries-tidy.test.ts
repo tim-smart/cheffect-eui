@@ -1,17 +1,21 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
 import * as DateTime from "effect/DateTime"
-import { beautifyChanges } from "@/Groceries/beautify"
-import { decodeAliases } from "@/Groceries/aliases"
-import { guessAisle, planGroceryAdds, tidyList } from "@/Groceries/tidy"
+import { beautifyChanges } from "../src/groceries/services/beautify.ts"
+import { decodeAliases } from "../src/groceries/services/aliases.ts"
+import {
+  guessAisle,
+  planGroceryAdds,
+  tidyList,
+} from "../src/groceries/services/tidy.ts"
 import {
   type GroceryAisle,
   GroceryItem,
   GroceryItemId,
-} from "@/domain/GroceryItem"
-import { ingredientAliasKey } from "@/domain/IngredientAlias"
-import { RecipeId } from "@/domain/Recipe"
-import { generateUuidBytes } from "@/lib/Id"
+} from "#domain/GroceryItem"
+import { ingredientAliasKey } from "#domain/IngredientAlias"
+import { RecipeId } from "#domain/Recipe"
+import { generateUuidBytes } from "#domain/Id"
 
 const soup = RecipeId.make(generateUuidBytes())
 const cake = RecipeId.make(generateUuidBytes())

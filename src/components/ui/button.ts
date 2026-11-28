@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn } from "../../lib/utils.ts"
 
 export type ButtonVariant =
   "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"

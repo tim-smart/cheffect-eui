@@ -1,6 +1,6 @@
 import * as Prompt from "effect/ai/Prompt"
 import * as Schema from "effect/Schema"
-import { UuidBytes, UuidFromString } from "@/lib/Id"
+import { UuidBytes, UuidFromString } from "./Id.ts"
 
 // One finished chat turn: the user's message and everything the assistant
 // did to answer it, tool calls and results included, so they always sync

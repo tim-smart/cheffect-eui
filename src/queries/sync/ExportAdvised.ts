@@ -1,7 +1,7 @@
-import type { AppServices } from "@/AppServices"
-import { exportAdvised } from "@/Sync/sync"
 import { Query } from "@effect/ui"
 import { Effect, Schema } from "effect"
+import type { AppServices } from "../../AppServices.ts"
+import { exportAdvised } from "../../sync/services/sync.ts"
 
 /**
  * Whether joining should offer an export first: unless sync is on,

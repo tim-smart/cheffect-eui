@@ -10,31 +10,34 @@ import * as Stream from "effect/Stream"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { MenusLayer } from "@/Menus"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { MenusLayer } from "../src/menus/services/Handlers.ts"
 import {
   MenuDayNoteEvent,
   MenuEntryEvent,
   MenuEvent,
   MenuEvents,
   menuUpdate,
-} from "@/Menus/Events"
-import { MenuRepo } from "@/Menus/Repo"
-import { RecipesLayer } from "@/Recipes"
-import { RecipeEvent, RecipeEvents } from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { MenuIdFromString } from "@/domain/Menu"
-import { MenuEntryIdFromString } from "@/domain/MenuEntry"
-import { MenuDayNoteIdFromString } from "@/domain/MenuDayNote"
+} from "../src/menus/services/Events.ts"
+import { MenuRepo } from "../src/menus/services/Repo.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
+import { RecipeEvent, RecipeEvents } from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { MenuIdFromString } from "#domain/Menu"
+import { MenuEntryIdFromString } from "#domain/MenuEntry"
+import { MenuDayNoteIdFromString } from "#domain/MenuDayNote"
 import {
   Ingredient,
   IngredientsComponent,
   Recipe,
   RecipeIdFromString,
   Step,
-} from "@/domain/Recipe"
-import { testIdentity } from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+} from "#domain/Recipe"
+import { testIdentity } from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 const schema = EventLog.schema(RecipeEvents, MenuEvents)
 

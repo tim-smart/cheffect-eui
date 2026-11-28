@@ -1,7 +1,10 @@
-import { currentPrompt, isVisualMessage } from "@/AiChat/AiChatService"
 import { Query } from "@effect/ui"
 import { Schema, Stream } from "effect"
 import type * as Prompt from "effect/ai/Prompt"
+import {
+  currentPrompt,
+  isVisualMessage,
+} from "../../aiChat/services/AiChatService.ts"
 
 /**
  * What the chat shows, in order: text bubbles and runs of tool calls. A tool

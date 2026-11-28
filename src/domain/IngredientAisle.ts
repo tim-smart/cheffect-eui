@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema"
-import { StoredGroceryAisle } from "@/domain/GroceryItem"
+import { StoredGroceryAisle } from "./GroceryItem.ts"
 
 // The aisle learned for an ingredient, keyed by its normalised name. Writers
 // set it explicitly; adding or updating a grocery item no longer does.

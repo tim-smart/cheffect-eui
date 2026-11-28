@@ -4,8 +4,8 @@ import * as Layer from "effect/Layer"
 import type * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as IndexedDb from "@effect/platform-browser/IndexedDb"
-import { makeFakeRemote, testIdentity } from "./eventlog"
-import { everyOrder } from "./orders"
+import { makeFakeRemote, testIdentity } from "./eventlog.ts"
+import { everyOrder } from "./orders.ts"
 
 // The scenario runner for module convergence tests: real tables and
 // handlers, entries through a fake remote, every ordering on a fresh database,

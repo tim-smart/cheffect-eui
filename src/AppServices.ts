@@ -1,21 +1,21 @@
 /**
  * The app's services, built once for the life of the app: the EventLog and
  * IndexedDB store, every module's repo, the sync remote and the AI chat.
- * `main.ts` provides them to the root, and each page's Queries and Commands
- * read them from there.
+ * The root component provides them, and each page's Queries and Commands
+ * read them from there. `main.ts` provides only the platform beneath them.
  */
-import * as BrowserKeyValueStore from "@effect/platform-browser/BrowserKeyValueStore"
-import { ConfigProvider, Layer, Logger } from "effect"
-import { AiChatSession } from "@/AiChat/AiChatService"
-import { AiChatRepo } from "@/AiChat/Repo"
-import { EventLogServices, SyncRemote } from "@/EventLog"
-import { GroceryRepo } from "@/Groceries/Repo"
-import { MealPlanRepo } from "@/MealPlan/Repo"
-import { MenuRepo } from "@/Menus/Repo"
-import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { SettingsRepo } from "@/Settings/Repo"
-import { TimerRepo } from "@/Timers/Repo"
+import { Layer } from "effect"
+import type * as KeyValueStore from "effect/persistence/KeyValueStore"
+import { AiChatSession } from "./aiChat/services/AiChatService.ts"
+import { AiChatRepo } from "./aiChat/services/Repo.ts"
+import { EventLogServices, SyncRemote } from "./database/services/EventLog.ts"
+import { GroceryRepo } from "./groceries/services/Repo.ts"
+import { MealPlanRepo } from "./mealPlan/services/Repo.ts"
+import { MenuRepo } from "./menus/services/Repo.ts"
+import { RecipeExtractJobRepo } from "./recipes/services/ExtractJobRepo.ts"
+import { RecipeRepo } from "./recipes/services/Repo.ts"
+import { SettingsRepo } from "./settings/services/Repo.ts"
+import { TimerRepo } from "./timers/services/Repo.ts"
 
 // The meal plan and menus join the recipes, so they share its repo.
 const Repos = Layer.mergeAll(
@@ -31,16 +31,8 @@ const Repos = Layer.mergeAll(
 export const AppServices = Layer.mergeAll(
   AiChatSession.layer,
   SyncRemote.layer,
-).pipe(
-  Layer.provideMerge(Repos),
-  Layer.provideMerge(EventLogServices),
-  Layer.provideMerge(BrowserKeyValueStore.layerLocalStorage),
-  Layer.provideMerge(
-    Layer.mergeAll(
-      ConfigProvider.layer(ConfigProvider.fromUnknown(import.meta.env)),
-      Logger.layer([Logger.consolePretty(), Logger.tracerLogger]),
-    ),
-  ),
-)
+).pipe(Layer.provideMerge(Repos), Layer.provideMerge(EventLogServices))
 
-export type AppServices = Layer.Success<typeof AppServices>
+/** What a Query or Command can capture: these, and the platform under them */
+export type AppServices =
+  Layer.Success<typeof AppServices> | KeyValueStore.KeyValueStore

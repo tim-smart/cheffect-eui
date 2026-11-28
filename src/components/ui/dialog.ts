@@ -4,7 +4,7 @@
  * the first frame and `data-ending-style` while it closes, so the
  * transitions start from and end in the hidden style.
  */
-import { cn } from "@/lib/utils"
+import { cn } from "../../lib/utils.ts"
 
 const fade =
   "motion-safe:transition-opacity motion-safe:duration-200 data-[starting-style]:opacity-0 data-[ending-style]:opacity-0 data-[ending-style]:duration-150"

@@ -10,8 +10,8 @@
 
 import * as path from "node:path"
 import { build, preview } from "vite"
-import { openBrowser, sleep, type Browser } from "../test/e2e/harness"
-import { encodeRows, makeLibrary } from "./recipeLibrary"
+import { openBrowser, sleep, type Browser } from "../test/e2e/harness.ts"
+import { encodeRows, makeLibrary } from "./recipeLibrary.ts"
 
 const configFile = path.resolve("vite.config.ts")
 await build({ configFile, logLevel: "error" })

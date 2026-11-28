@@ -18,17 +18,20 @@ import {
   layerJournal,
   writeEvent,
   writeEvents,
-} from "@/EventLog"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { RecipesLayer } from "@/Recipes"
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
 import {
   RecipeEvent,
   RecipeEvents,
   recipeIngredientScale,
-} from "@/Recipes/Events"
-import { RecipeRepo, type Recipes } from "@/Recipes/Repo"
-import { makeEntry, testIdentity } from "../test/harness/eventlog"
-import { makeLibrary } from "./recipeLibrary"
+} from "../src/recipes/services/Events.ts"
+import { RecipeRepo, type Recipes } from "../src/recipes/services/Repo.ts"
+import { makeEntry, testIdentity } from "../test/harness/eventlog.ts"
+import { makeLibrary } from "./recipeLibrary.ts"
 
 const recipeEvent = RecipeEvents.events[RecipeEvent.tag]
 

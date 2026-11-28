@@ -17,7 +17,10 @@ import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import * as Schema from "effect/Schema"
 import { Argument, Command } from "effect/cli"
-import { ExportEvent, ExportFileJson } from "@/ExportFile"
+import {
+  ExportEvent,
+  ExportFileJson,
+} from "../src/database/services/ExportFile.ts"
 
 // Old export payloads, as Effect 3 encoded them: string ids, epoch millis,
 // `completed` as a bit, and recipe ingredients and steps as JSON strings.

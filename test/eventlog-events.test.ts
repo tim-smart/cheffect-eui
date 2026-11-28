@@ -2,8 +2,11 @@ import { test } from "node:test"
 import * as assert from "node:assert/strict"
 import * as Schema from "effect/Schema"
 import type * as Event from "effect/eventlog/Event"
-import { CheffectEvents } from "@/EventLog"
-import { GroceryItemEvent, IngredientAisleEvent } from "@/Groceries/Events"
+import { CheffectEvents } from "../src/database/services/EventLog.ts"
+import {
+  GroceryItemEvent,
+  IngredientAisleEvent,
+} from "../src/groceries/services/Events.ts"
 import fixtures from "./fixtures/eventlog-events.json" with { type: "json" }
 
 // Every event is persisted in the journal and synced to other devices, so its

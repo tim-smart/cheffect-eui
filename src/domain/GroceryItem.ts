@@ -1,23 +1,18 @@
-import * as Model from "effect/schema/Model"
+import * as Csv from "@vanillaes/csv"
+import * as DateTime from "effect/DateTime"
 import * as Schema from "effect/Schema"
+import * as Model from "effect/schema/Model"
 import * as SchemaTransformation from "effect/SchemaTransformation"
+import * as Struct from "effect/Struct"
 import {
   generateUuidBytes,
   idEquals,
   UuidBytes,
   UuidFromString,
   uuidString,
-} from "@/lib/Id"
-import {
-  Ingredient,
-  Recipe,
-  RecipeId,
-  RecipeIdFromString,
-} from "@/domain/Recipe"
-import * as DateTime from "effect/DateTime"
-import * as Struct from "effect/Struct"
-import { UnknownToXml } from "@/domain/Xml"
-import * as Csv from "@vanillaes/csv"
+} from "./Id.ts"
+import { Ingredient, Recipe, RecipeId, RecipeIdFromString } from "./Recipe.ts"
+import { UnknownToXml } from "./Xml.ts"
 
 // Synced in grocery items, learned aisles and aisle orders, and every stored
 // entry is decoded again with the current schema. A new aisle needs every

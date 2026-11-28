@@ -3,9 +3,9 @@ import * as assert from "node:assert/strict"
 import * as LanguageModel from "effect/ai/LanguageModel"
 import * as Effect from "effect/Effect"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
-import { AiHelpers } from "@/services/AiHelpers"
-import { PageFetcher } from "@/services/PageFetcher"
-import { createYouTubeHandler } from "../server/youtube"
+import { AiHelpers } from "../src/ai/services/AiHelpers.ts"
+import { PageFetcher } from "../src/recipes/services/PageFetcher.ts"
+import { createYouTubeHandler } from "../server/youtube.ts"
 
 // A YouTube link imports from the video's description, read from the player
 // response in the watch page. A page YouTube won't serve, a missing

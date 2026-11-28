@@ -7,30 +7,36 @@ import * as Layer from "effect/Layer"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { EventLogClient, journalDatabaseName } from "@/EventLog"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { GroceriesLayer } from "@/Groceries"
-import { GroceryEvents } from "@/Groceries/Events"
-import { GroceryRepo } from "@/Groceries/Repo"
+import {
+  EventLogClient,
+  journalDatabaseName,
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { GroceriesLayer } from "../src/groceries/services/Handlers.ts"
+import { GroceryEvents } from "../src/groceries/services/Events.ts"
+import { GroceryRepo } from "../src/groceries/services/Repo.ts"
 import {
   addToGroceries,
   groceryItemAdd,
   groceryItemEdit,
-} from "@/Groceries/runtime"
+} from "../src/groceries/services/runtime.ts"
 import {
   defaultGrocerySelection,
   groceryCandidates,
   selectedGroceryItems,
-} from "@/Groceries/candidates"
-import { GroceryItem, GroceryItemId } from "@/domain/GroceryItem"
+} from "../src/groceries/services/candidates.ts"
+import { GroceryItem, GroceryItemId } from "#domain/GroceryItem"
 import {
   ExtractedRecipe,
   Ingredient,
   IngredientsComponent,
-} from "@/domain/Recipe"
-import { generateUuidBytes } from "@/lib/Id"
-import { testIdentity } from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+} from "#domain/Recipe"
+import { generateUuidBytes } from "#domain/Id"
+import { testIdentity } from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // Every grocery submission is written, including one made while an earlier
 // one is still writing. The writes live next to the runtime, away from the AI

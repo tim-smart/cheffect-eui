@@ -1,7 +1,7 @@
-import { timerUiStatesStream } from "@/Timers/timers"
-import { Timer } from "@/domain/Timer"
+import { Timer } from "#domain/Timer"
 import { Query } from "@effect/ui"
 import { Duration, Effect, Schema, Stream } from "effect"
+import { timerUiStatesStream } from "../../timers/services/timers.ts"
 
 export const TimerState = Schema.Struct({
   timer: Timer,

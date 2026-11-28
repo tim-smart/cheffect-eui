@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { ExtractedRecipe, recipeToHtml } from "@/domain/Recipe"
+import { ExtractedRecipe, recipeToHtml } from "#domain/Recipe"
 
 const recipe = (sourceName: string | null, url?: string) =>
   new ExtractedRecipe({

@@ -1,6 +1,6 @@
-import { databaseBlocked } from "@/IndexedDb"
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
+import { databaseBlocked } from "../../database/services/IndexedDb.ts"
 
 /**
  * Whether another tab holds the database open on an older version, which

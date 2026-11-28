@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { Ingredient } from "@/domain/Recipe"
-import { GroceryItem } from "@/domain/GroceryItem"
+import { Ingredient } from "#domain/Recipe"
+import { GroceryItem } from "#domain/GroceryItem"
 
 const cases = [
   { quantity: 1 / 3, unit: "cup", label: "1/3 cup" },

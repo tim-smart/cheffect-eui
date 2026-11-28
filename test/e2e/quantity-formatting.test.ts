@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 test(
   "menus and meal plans round scaled servings like ingredient quantities",

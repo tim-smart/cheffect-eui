@@ -5,7 +5,7 @@ import {
   hasChromium,
   journalSettled,
   withSeededApp,
-} from "./harness"
+} from "./harness.ts"
 
 // The add recipe menu keeps its imports without an OpenAI API key, and they
 // lead to the AI settings instead. With a key they import as before.

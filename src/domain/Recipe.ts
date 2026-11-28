@@ -1,20 +1,20 @@
 import { Duration, Option } from "effect"
-import * as Model from "effect/schema/Model"
 import * as DateTime from "effect/DateTime"
-import { Rating } from "@/domain/Rating"
-import * as Schema from "effect/Schema"
-import { DurationFromMinutes } from "@/domain/Duration"
 import * as Predicate from "effect/Predicate"
-import { UnknownToXml } from "@/domain/Xml"
+import * as Schema from "effect/Schema"
+import * as Model from "effect/schema/Model"
 import * as Struct from "effect/Struct"
-import { quantityFormatter } from "@/lib/quantity"
-import { escapeHtml, escapeHtmlMultiline } from "@/lib/html"
+import { DurationFromMinutes } from "./Duration.ts"
+import { escapeHtml, escapeHtmlMultiline } from "./html.ts"
 import {
   generateUuidBytes,
   UuidBytes,
   UuidFromString,
   uuidString,
-} from "@/lib/Id"
+} from "./Id.ts"
+import { quantityFormatter } from "./quantity.ts"
+import { Rating } from "./Rating.ts"
+import { UnknownToXml } from "./Xml.ts"
 
 export const RecipeId = UuidBytes("RecipeId")
 export type RecipeId = typeof RecipeId.Type

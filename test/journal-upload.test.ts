@@ -3,8 +3,8 @@ import * as assert from "node:assert/strict"
 import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as EventJournal from "effect/eventlog/EventJournal"
-import { layerJournal } from "@/EventLog"
-import { freshIndexedDb } from "./harness/indexeddb"
+import { layerJournal } from "../src/database/services/EventLog.ts"
+import { freshIndexedDb } from "./harness/indexeddb.ts"
 
 // With sync on, every local write is followed by an upload of the entries the
 // remote hasn't been sent yet. Finding them has to start after the last upload:

@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 test(
   "AI chat model is separate, persists, and controls chat requests",

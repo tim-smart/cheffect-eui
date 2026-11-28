@@ -3,7 +3,7 @@ import * as assert from "node:assert/strict"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Option from "effect/Option"
-import { tryWebLock, withWebLock } from "@/lib/WebLock"
+import { tryWebLock, withWebLock } from "../src/lib/WebLock.ts"
 
 // Each extraction job runs under its own Web Lock, so a job is only ever
 // worked on by one tab. Node ships `navigator.locks`, so this runs the real

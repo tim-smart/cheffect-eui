@@ -1,7 +1,7 @@
-import { aiCountry } from "@/Settings"
-import { isAiEnabledChanges } from "@/services/AiHelpers"
 import { Query } from "@effect/ui"
 import { Effect, Option, Schema, Stream } from "effect"
+import { isAiEnabledChanges } from "../../ai/services/AiHelpers.ts"
+import { aiCountry } from "../../settings/services/Settings.ts"
 
 const withContext = <R>() => Effect.context<R>()
 /** Whether the ingredients can be converted: the AI is set up and a country

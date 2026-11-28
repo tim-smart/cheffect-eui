@@ -1,8 +1,8 @@
-import { identitySetting } from "@/EventLog"
-import { JoinTarget, joinTargetOf } from "@/Sync/joinTarget"
-import { initialJoinLink } from "@/Sync/sync"
 import { Query } from "@effect/ui"
 import { Option, Schema, Stream } from "effect"
+import { identitySetting } from "../../database/services/EventLog.ts"
+import { JoinTarget, joinTargetOf } from "../../sync/services/joinTarget.ts"
+import { initialJoinLink } from "../../sync/services/sync.ts"
 
 /**
  * The collection the share link this page was opened with points at, unless

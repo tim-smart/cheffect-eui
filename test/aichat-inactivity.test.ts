@@ -8,20 +8,27 @@ import * as Stream from "effect/Stream"
 import * as Prompt from "effect/ai/Prompt"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { AiChatEvents, AiChatTurnEvent } from "@/AiChat/Events"
-import { AiChatLayer } from "@/AiChat/Handlers"
-import { isInactive, resumeTurn } from "@/AiChat/Inactivity"
-import { AiChatRepo } from "@/AiChat/Repo"
-import { layerHandlerTransaction, layerJournal, writeEvent } from "@/EventLog"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { AiChatTurnIdFromString, PromptJson } from "@/domain/AiChatTurn"
+import { AiChatEvents, AiChatTurnEvent } from "../src/aiChat/services/Events.ts"
+import { AiChatLayer } from "../src/aiChat/services/Handlers.ts"
+import { isInactive, resumeTurn } from "../src/aiChat/services/Inactivity.ts"
+import { AiChatRepo } from "../src/aiChat/services/Repo.ts"
+import {
+  layerHandlerTransaction,
+  layerJournal,
+  writeEvent,
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { AiChatTurnIdFromString, PromptJson } from "#domain/AiChatTurn"
 import {
   type FakeRemote,
   makeEntry,
   makeFakeRemote,
   testIdentity,
-} from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+} from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // A chat goes inactive an hour after its latest turn, from any device. A
 // message sent to an inactive chat starts a fresh one; resuming first saves a

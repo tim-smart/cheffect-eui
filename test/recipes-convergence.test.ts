@@ -8,9 +8,12 @@ import * as Schema from "effect/Schema"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { RecipesLayer } from "@/Recipes"
-import { RecipeRepo } from "@/Recipes/Repo"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
 import {
   RecipeEvent,
   RecipeEvents,
@@ -18,18 +21,18 @@ import {
   recipeIngredientScale,
   recipeRated,
   recipeUpdate,
-} from "@/Recipes/Events"
-import { Rating } from "@/domain/Rating"
+} from "../src/recipes/services/Events.ts"
+import { Rating } from "#domain/Rating"
 import {
   Ingredient,
   IngredientsComponent,
   Recipe,
   RecipeIdFromString,
   Step,
-} from "@/domain/Recipe"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog"
-import { type MakeLayer, converge, only, pick } from "./harness/convergence"
+} from "#domain/Recipe"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog.ts"
+import { type MakeLayer, converge, only, pick } from "./harness/convergence.ts"
 
 // The Recipes handlers converge whatever order remote entries arrive in:
 // patched fields merge with the newest entry winning, and soft delete is just

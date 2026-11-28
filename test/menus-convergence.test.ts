@@ -7,23 +7,26 @@ import * as Schema from "effect/Schema"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { MenusLayer } from "@/Menus"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { MenusLayer } from "../src/menus/services/Handlers.ts"
 import {
   MenuDayNoteEvent,
   MenuEntryEvent,
   MenuEvent,
   MenuEvents,
-} from "@/Menus/Events"
-import { MenuRepo } from "@/Menus/Repo"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { MenuIdFromString } from "@/domain/Menu"
-import { MenuDayNoteIdFromString } from "@/domain/MenuDayNote"
-import { MenuEntryIdFromString } from "@/domain/MenuEntry"
-import { RecipeIdFromString } from "@/domain/Recipe"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry } from "./harness/eventlog"
-import { type MakeLayer, converge, only, pick } from "./harness/convergence"
+} from "../src/menus/services/Events.ts"
+import { MenuRepo } from "../src/menus/services/Repo.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { MenuIdFromString } from "#domain/Menu"
+import { MenuDayNoteIdFromString } from "#domain/MenuDayNote"
+import { MenuEntryIdFromString } from "#domain/MenuEntry"
+import { RecipeIdFromString } from "#domain/Recipe"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry } from "./harness/eventlog.ts"
+import { type MakeLayer, converge, only, pick } from "./harness/convergence.ts"
 
 // A removed menu stays as a marker. Entries and notes are separate rows, so
 // their writes never conflict with the menu's remove: their handlers skip a

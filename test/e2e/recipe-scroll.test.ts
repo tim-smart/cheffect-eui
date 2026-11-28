@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, withSeededApp } from "./harness"
+import { hasChromium, withSeededApp } from "./harness.ts"
 
 // Opening a recipe from a scrolled recipe list must show the recipe page from
 // the top in its first frame. If the page is painted at the list's scroll

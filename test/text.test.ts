@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { compareText, includesFolded } from "@/lib/text"
+import { compareText, includesFolded } from "../src/lib/text.ts"
 
 // Recipe search is a substring test under Unicode case folding: accents are
 // kept and the old SQL wildcards are literal. One shared collator sorts every

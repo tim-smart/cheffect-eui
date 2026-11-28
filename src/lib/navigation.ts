@@ -1,8 +1,8 @@
 /**
  * Navigation for modules outside the component tree, such as a toast's
- * "View" button or the AI assistant. `main.ts` connects it to the Router.
+ * "View" button or the AI assistant. `AppLifetime` connects it to the Router.
  */
-import * as Cell from "@/lib/Cell"
+import * as Cell from "./Cell.ts"
 
 export interface CurrentLocation {
   readonly pathname: string

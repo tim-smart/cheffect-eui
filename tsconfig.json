@@ -103,11 +103,7 @@
         },
         "namespaceImportPackages": ["effect", "@effect/platform-browser"]
       }
-    ],
-
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    ]
   },
   "include": ["src", "domain", "server", "api"]
 }

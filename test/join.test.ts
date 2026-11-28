@@ -25,15 +25,23 @@ import {
   storeId,
   syncEnabledKey,
   syncServerUrlKey,
-} from "@/EventLog"
-import { QueryBuilder, databaseName, layerDatabase } from "@/IndexedDb"
-import { RecipesLayer } from "@/Recipes"
-import { RecipeEvent, RecipeEvents } from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { RecipeIdFromString } from "@/domain/Recipe"
-import { join, makeShareLink, parseJoinInput } from "@/Sync/Join"
-import { sampleRecipe } from "./fixtures/event-samples"
-import { testIdentity } from "./harness/eventlog"
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  databaseName,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
+import { RecipeEvent, RecipeEvents } from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { RecipeIdFromString } from "#domain/Recipe"
+import {
+  join,
+  makeShareLink,
+  parseJoinInput,
+} from "../src/sync/services/Join.ts"
+import { sampleRecipe } from "./fixtures/event-samples.ts"
+import { testIdentity } from "./harness/eventlog.ts"
 
 // Joining another collection. The join wipes the device,
 // then clears the per-collection keys, then writes the new identity, server

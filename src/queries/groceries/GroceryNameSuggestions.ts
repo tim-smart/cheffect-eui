@@ -1,8 +1,11 @@
-import { autocomplete } from "@/Groceries/Repo"
-import { aislesStream, aliasesStream } from "@/Groceries/groceries"
-import { GroceryServices } from "@/Groceries/write"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { autocomplete } from "../../groceries/services/Repo.ts"
+import {
+  aislesStream,
+  aliasesStream,
+} from "../../groceries/services/groceries.ts"
+import { GroceryServices } from "../../groceries/services/write.ts"
 
 /** Names learned from earlier items that contain `query`, for the add field */
 export class GroceryNameSuggestions extends Query.StreamService<GroceryNameSuggestions>()(

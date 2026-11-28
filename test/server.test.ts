@@ -26,12 +26,12 @@ import {
   syncEnabledSetting,
   syncServerUrlSetting,
   writeEvent,
-} from "@/EventLog"
-import { RecipeEvent } from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { sampleRecipe } from "./fixtures/event-samples"
-import * as Server from "../server/Server"
-import { freshIndexedDb } from "./harness/indexeddb"
+} from "../src/database/services/EventLog.ts"
+import { RecipeEvent } from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { sampleRecipe } from "./fixtures/event-samples.ts"
+import * as Server from "../server/Server.ts"
+import { freshIndexedDb } from "./harness/indexeddb.ts"
 
 // The combined image's server: one process serves the front end
 // build and the encrypted EventLog server on `/sync`. `server/main.ts` reads

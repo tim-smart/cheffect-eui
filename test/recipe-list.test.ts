@@ -3,9 +3,13 @@ import {
   Ingredient,
   IngredientsComponent,
   Recipe,
-} from "@/domain/Recipe"
-import { SearchRecipes } from "@/queries/recipes/SearchRecipes"
-import { RecipeRepo, searchRecipes, type Recipes } from "@/Recipes/Repo"
+} from "#domain/Recipe"
+import { SearchRecipes } from "#queries/recipes/SearchRecipes"
+import {
+  RecipeRepo,
+  searchRecipes,
+  type Recipes,
+} from "../src/recipes/services/Repo.ts"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"

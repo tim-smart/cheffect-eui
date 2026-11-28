@@ -1,15 +1,15 @@
-import * as Model from "effect/schema/Model"
-import * as Schema from "effect/Schema"
 import * as DateTime from "effect/DateTime"
+import * as Schema from "effect/Schema"
+import * as Model from "effect/schema/Model"
 import {
   generateUuidBytes,
   UuidBytes,
   UuidFromString,
   uuidString,
-} from "@/lib/Id"
-import { MenuId } from "@/domain/Menu"
-import { Recipe, RecipeId } from "@/domain/Recipe"
-import { UnknownToXml } from "@/domain/Xml"
+} from "./Id.ts"
+import { MenuId } from "./Menu.ts"
+import { Recipe, RecipeId } from "./Recipe.ts"
+import { UnknownToXml } from "./Xml.ts"
 
 export const MenuEntryId = UuidBytes("MenuEntryId")
 export type MenuEntryId = typeof MenuEntryId.Type

@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema"
-import { normalizeIngredientName } from "@/domain/GroceryItem"
+import { normalizeIngredientName } from "./GroceryItem.ts"
 
 // Who taught an alias. A user's alias for a name and the AI's are separate
 // rows, so an AI write can never replace a user's, on any device.

@@ -7,31 +7,49 @@ import * as Exit from "effect/Exit"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 import type * as EventJournal from "effect/eventlog/EventJournal"
-import { AiChatTurnEvent, AiMemoryEntryEvent } from "@/AiChat/Events"
-import { CheffectEvents, type EventPayload, writeEvent } from "@/EventLog"
-import { ExportFileJson, exportAll, importAll } from "@/ExportFile"
+import {
+  AiChatTurnEvent,
+  AiMemoryEntryEvent,
+} from "../src/aiChat/services/Events.ts"
+import {
+  CheffectEvents,
+  type EventPayload,
+  writeEvent,
+} from "../src/database/services/EventLog.ts"
+import {
+  ExportFileJson,
+  exportAll,
+  importAll,
+} from "../src/database/services/ExportFile.ts"
 import {
   GroceryAisleOrderEvent,
   GroceryItemEvent,
   IngredientAisleEvent,
-} from "@/Groceries/Events"
-import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "@/MealPlan/Events"
+} from "../src/groceries/services/Events.ts"
+import {
+  MealPlanDayNoteEvent,
+  MealPlanEntryEvent,
+} from "../src/mealPlan/services/Events.ts"
 import {
   MenuDayNoteEvent,
   MenuEntryEvent,
   MenuEvent,
   menuUpdate,
-} from "@/Menus/Events"
-import { RecipeEditEvent, RecipeEvent, recipeDeleted } from "@/Recipes/Events"
-import { SettingEvent } from "@/Settings/Events"
-import { TimerEvent } from "@/Timers/Events"
-import { AiChatTurnIdFromString } from "@/domain/AiChatTurn"
-import { GroceryItemIdFromString } from "@/domain/GroceryItem"
-import { MenuIdFromString } from "@/domain/Menu"
-import { RecipeIdFromString } from "@/domain/Recipe"
-import { sampleRecipe } from "./fixtures/event-samples"
-import { exported, journalEntries, layerCheffect } from "./harness/cheffect"
-import { makeEntry, makeFakeRemote } from "./harness/eventlog"
+} from "../src/menus/services/Events.ts"
+import {
+  RecipeEditEvent,
+  RecipeEvent,
+  recipeDeleted,
+} from "../src/recipes/services/Events.ts"
+import { SettingEvent } from "../src/settings/services/Events.ts"
+import { TimerEvent } from "../src/timers/services/Events.ts"
+import { AiChatTurnIdFromString } from "#domain/AiChatTurn"
+import { GroceryItemIdFromString } from "#domain/GroceryItem"
+import { MenuIdFromString } from "#domain/Menu"
+import { RecipeIdFromString } from "#domain/Recipe"
+import { sampleRecipe } from "./fixtures/event-samples.ts"
+import { exported, journalEntries, layerCheffect } from "./harness/cheffect.ts"
+import { makeEntry, makeFakeRemote } from "./harness/eventlog.ts"
 
 // "Import all data". Import validates the whole file before it writes
 // anything, then writes each row as an ordinary `set`, so it merges rather

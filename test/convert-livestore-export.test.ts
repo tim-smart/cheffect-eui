@@ -8,11 +8,14 @@ import { fileURLToPath } from "node:url"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
-import { normalizeIngredientName } from "@/domain/GroceryItem"
-import { ExportFileJson, importAll } from "@/ExportFile"
-import { uuidString } from "@/lib/Id"
+import { normalizeIngredientName } from "#domain/GroceryItem"
+import {
+  ExportFileJson,
+  importAll,
+} from "../src/database/services/ExportFile.ts"
+import { uuidString } from "#domain/Id"
 import oldExport from "./fixtures/livestore-export.json" with { type: "json" }
-import { exported, layerCheffect } from "./harness/cheffect"
+import { exported, layerCheffect } from "./harness/cheffect.ts"
 
 // The conversion CLI turns an old LiveStore "Export all
 // data" file into the new export format. `livestore-export.json` is the

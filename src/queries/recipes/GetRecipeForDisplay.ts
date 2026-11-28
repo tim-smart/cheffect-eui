@@ -1,7 +1,10 @@
-import { recipeForDisplayStream, showOriginalRecipes } from "@/Recipes/runtime"
-import { Recipe } from "@/domain/Recipe"
+import { Recipe } from "#domain/Recipe"
 import { Query } from "@effect/ui"
 import { Effect, HashSet, Option, Schema, Stream } from "effect"
+import {
+  recipeForDisplayStream,
+  showOriginalRecipes,
+} from "../../recipes/services/runtime.ts"
 
 const withContext = <R>() => Effect.context<R>()
 export const RecipeForDisplay = Schema.Struct({

@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { type Browser, hasChromium, withSeededApp } from "./harness"
+import { type Browser, hasChromium, withSeededApp } from "./harness.ts"
 
 // The menu and recipe edit titles are clamped, which hides whatever spills
 // out of the heading. On desktops the title is set in Fraunces, whose

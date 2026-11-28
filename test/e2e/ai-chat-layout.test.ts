@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { type Browser, hasChromium, sleep, withSeededApp } from "./harness"
+import { type Browser, hasChromium, sleep, withSeededApp } from "./harness.ts"
 
 // The AI chat panel's size on phones and desktops.
 //

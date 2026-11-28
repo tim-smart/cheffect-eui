@@ -5,7 +5,7 @@ import {
   hasChromium,
   journalSettled,
   withSeededApp,
-} from "./harness"
+} from "./harness.ts"
 
 // A recipe is rated on its own page: one tap on a star saves it, with no
 // form and nothing to submit, and a tap on the chosen star clears it. The

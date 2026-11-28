@@ -6,7 +6,7 @@ import {
   journalSettled,
   sleep,
   withSeededApp,
-} from "./harness"
+} from "./harness.ts"
 
 // Ctrl+K (⌘K on Apple keyboards) opens a recipe search over any screen.
 // Escape closes it and leaves the page as it was, its state and focus

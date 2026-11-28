@@ -1,28 +1,30 @@
-import { Command, Head, Router, UiSchema } from "@effect/ui"
+import { Icon } from "#components/Icon"
+import { buttonClass } from "#components/ui/button"
+import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
 import { Html, HtmlHead } from "@effect/ui/html"
-import { Schema } from "effect"
-import { BookOpen, Calendar, ChefHat, Settings, ShoppingCart } from "lucide"
+import { Layer, Schema } from "effect"
 import type { IconNode } from "lucide"
-import { Icon } from "@/components/Icon"
-import { Toaster } from "@/components/Toaster"
-import { buttonClass } from "@/components/ui/button"
-import { NotFoundPage } from "@/pages/NotFoundPage"
-import { AiChat } from "@/AiChat"
-import { DatabaseBlocked } from "@/components/DatabaseBlocked"
-import { GroceriesPage } from "@/pages/GroceriesPage"
-import { ImportPage } from "@/pages/ImportPage"
-import { MenuPage } from "@/pages/MenuPage"
-import { MenusPage } from "@/pages/MenusPage"
-import { PlanPage } from "@/pages/PlanPage"
-import { AddRecipePage } from "@/pages/add/AddRecipePage"
-import { EditRecipePage } from "@/pages/edit/EditRecipePage"
-import { RecipePage } from "@/pages/RecipePage"
-import { RecipesPage } from "@/pages/RecipesPage"
-import { AddRecipeButton } from "@/Recipes/AddRecipeButton"
-import { SettingsPage } from "@/pages/SettingsPage"
-import { QuickSearch } from "@/QuickSearch"
-import { JoinLinkPrompt } from "@/Sync/JoinLinkPrompt"
-import { AppRoute } from "@/routes"
+import { BookOpen, Calendar, ChefHat, Settings, ShoppingCart } from "lucide"
+import { AiChat } from "./aiChat/components/AiChat.ts"
+import { AppLifetime } from "./AppLifetime.ts"
+import { AppServices } from "./AppServices.ts"
+import { DatabaseBlocked } from "./database/components/DatabaseBlocked.ts"
+import { AddRecipePage } from "./pages/add/AddRecipePage.ts"
+import { EditRecipePage } from "./pages/edit/EditRecipePage.ts"
+import { GroceriesPage } from "./pages/groceries/GroceriesPage.ts"
+import { ImportPage } from "./pages/import/ImportPage.ts"
+import { MenuPage } from "./pages/menus/MenuPage.ts"
+import { MenusPage } from "./pages/menus/MenusPage.ts"
+import { NotFoundPage } from "./pages/NotFoundPage.ts"
+import { PlanPage } from "./pages/plan/PlanPage.ts"
+import { RecipePage } from "./pages/recipes/RecipePage.ts"
+import { RecipesPage } from "./pages/RecipesPage.ts"
+import { SettingsPage } from "./pages/settings/SettingsPage.ts"
+import { AddRecipeButton } from "./recipes/components/AddRecipeButton.ts"
+import { QuickSearch } from "./recipes/components/QuickSearch.ts"
+import { AppRoute } from "./routes.ts"
+import { JoinLinkPrompt } from "./sync/components/JoinLinkPrompt.ts"
+import { Toaster } from "./toasts/components/Toaster.ts"
 
 type Tab = "Recipes" | "Groceries" | "Plan" | "Menus"
 
@@ -70,7 +72,7 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedSettings: {},
 })
 
-export const App = Html.component({
+export const AppNoDeps = Html.component({
   name: "App",
   props: Schema.Struct({ route: AppRoute }),
   model: Schema.Struct({
@@ -80,7 +82,10 @@ export const App = Html.component({
   }),
   message: AppMessage,
 }).make({
-  init: ($) => ({ route: $.props.route, navigated: false }),
+  init: ($) => ({
+    route: $.props.route,
+    navigated: false,
+  }),
   update: {
     ChangedRoute: ($, { route }) => $.evolve({ route, navigated: true }),
     ClickedHome: ($) =>
@@ -231,3 +236,15 @@ export const App = Html.component({
     )
   },
 })
+
+/**
+ * The app's services and background work live as long as the root, so it
+ * provides them. Every page names the services it reads in its own provides
+ * and gets these instances.
+ */
+export const App = AppNoDeps.pipe(
+  // A store that can't open is a defect: nothing below could load without it
+  Component.provide(
+    AppLifetime.pipe(Layer.provideMerge(AppServices), Layer.orDie),
+  ),
+)

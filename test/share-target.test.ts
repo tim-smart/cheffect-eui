@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { sharedUrl } from "@/lib/shareTarget"
+import { sharedUrl } from "../src/recipes/services/shareTarget.ts"
 
 // A share target query names the page to import in `url`, or in `text` or
 // `title` when the sharing app puts the link there.

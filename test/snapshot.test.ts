@@ -8,10 +8,13 @@ import * as Option from "effect/Option"
 import * as Schedule from "effect/Schedule"
 import * as Stream from "effect/Stream"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { RecipeExtractJob } from "@/domain/RecipeExtractJob"
-import { makeSnapshot } from "@/lib/Snapshot"
-import { layerFreshIndexedDb, rawRequest } from "./harness/indexeddb"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipeExtractJob } from "#domain/RecipeExtractJob"
+import { makeSnapshot } from "../src/lib/Snapshot.ts"
+import { layerFreshIndexedDb, rawRequest } from "./harness/indexeddb.ts"
 
 // Every repo reads through a table snapshot that reloads when its reactivity
 // key is invalidated. A row that fails to decode must not leave the snapshot

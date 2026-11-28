@@ -1,10 +1,10 @@
-import { MenuRepo } from "@/Menus/Repo"
-import { menuListStream } from "@/Menus/menus"
-import type { RecipeRepo } from "@/Recipes/Repo"
-import { Menu } from "@/domain/Menu"
-import { Recipe } from "@/domain/Recipe"
+import { Menu } from "#domain/Menu"
+import { Recipe } from "#domain/Recipe"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { MenuRepo } from "../../menus/services/Repo.ts"
+import { menuListStream } from "../../menus/services/menus.ts"
+import type { RecipeRepo } from "../../recipes/services/Repo.ts"
 
 export const MenuListValue = Schema.Struct({
   /** By name */

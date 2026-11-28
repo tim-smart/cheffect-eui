@@ -12,10 +12,13 @@ import {
   syncEnabledSetting,
   syncServerImportsSetting,
   syncServerUrlSetting,
-} from "@/EventLog"
-import { SettingsRepo } from "@/Settings/Repo"
-import { AiHelpers, aiHelpersLayer } from "@/services/AiHelpers"
-import { ImportServerError, PageFetcher } from "@/services/PageFetcher"
+} from "../src/database/services/EventLog.ts"
+import { SettingsRepo } from "../src/settings/services/Repo.ts"
+import { AiHelpers, aiHelpersLayer } from "../src/ai/services/AiHelpers.ts"
+import {
+  ImportServerError,
+  PageFetcher,
+} from "../src/recipes/services/PageFetcher.ts"
 
 // A recipe page is fetched directly first, once, and through the build's
 // fetch endpoint when that fails or doesn't answer in time. Only the endpoint

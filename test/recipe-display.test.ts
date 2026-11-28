@@ -4,9 +4,13 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import * as Stream from "effect/Stream"
-import { ExtractedRecipe, RecipeEdit } from "@/domain/Recipe"
-import { recipeForDisplayStream } from "@/Recipes/runtime"
-import { RecipeRepo, type RecipeEdits, type Recipes } from "@/Recipes/Repo"
+import { ExtractedRecipe, RecipeEdit } from "#domain/Recipe"
+import { recipeForDisplayStream } from "../src/recipes/services/runtime.ts"
+import {
+  RecipeRepo,
+  type RecipeEdits,
+  type Recipes,
+} from "../src/recipes/services/Repo.ts"
 
 test("an edited recipe waits for edits to load instead of displaying the original", async () => {
   const original = new ExtractedRecipe({

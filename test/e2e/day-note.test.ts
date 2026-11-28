@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { type Browser, hasChromium, sleep, withSeededApp } from "./harness"
+import { type Browser, hasChromium, sleep, withSeededApp } from "./harness.ts"
 
 // A day's note on the meal plan and on a menu: the note button opens it
 // focused, one press closes it, an immediate press opens it again, a press

@@ -12,24 +12,27 @@ import {
   layerHandlerTransaction,
   layerJournal,
   writeEvents,
-} from "@/EventLog"
-import { GroceriesLayer } from "@/Groceries"
+} from "../src/database/services/EventLog.ts"
+import { GroceriesLayer } from "../src/groceries/services/Handlers.ts"
 import {
   GroceryEvents,
   GroceryItemEvent,
   groceryItemChange,
   IngredientAisleEvent,
-} from "@/Groceries/Events"
-import { GroceryRepo } from "@/Groceries/Repo"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { GroceryItem, GroceryItemId } from "@/domain/GroceryItem"
-import { generateUuidBytes } from "@/lib/Id"
+} from "../src/groceries/services/Events.ts"
+import { GroceryRepo } from "../src/groceries/services/Repo.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { GroceryItem, GroceryItemId } from "#domain/GroceryItem"
+import { generateUuidBytes } from "#domain/Id"
 import {
   type FakeRemote,
   makeFakeRemote,
   testIdentity,
-} from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+} from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // `writeEvents` through Effect's `writeMany`, with the app's handler
 // transaction wrapping a batch's handlers. Every entry is stamped in the same

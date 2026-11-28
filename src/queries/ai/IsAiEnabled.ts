@@ -1,11 +1,11 @@
-import { isAiEnabledChanges } from "@/services/AiHelpers"
 import { Query } from "@effect/ui"
 import { Effect, Schema, Stream } from "effect"
+import { isAiEnabledChanges } from "../../ai/services/AiHelpers.ts"
 
 const withContext = <R>() => Effect.context<R>()
-/** Whether an OpenAI key is set, so the AI imports can run */
+/** Whether an OpenAI key is set, so the AI helpers can run */
 export class IsAiEnabled extends Query.StreamService<IsAiEnabled>()(
-  "recipes/IsAiEnabled",
+  "ai/IsAiEnabled",
   { success: Schema.Boolean },
 ) {
   static readonly layer = this.toLayer(

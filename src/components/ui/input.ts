@@ -2,7 +2,7 @@
  * shadcn's Input, Textarea, Label, Switch and Checkbox looks, for plain
  * elements and `@effect/ui-kit` parts.
  */
-import { cn } from "@/lib/utils"
+import { cn } from "../../lib/utils.ts"
 
 type Extra = ReadonlyArray<string | false | null | undefined>
 

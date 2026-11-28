@@ -6,15 +6,29 @@ import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { layerHandlerTransaction, layerJournal, writeEvents } from "@/EventLog"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { RecipesLayer } from "@/Recipes"
-import { RecipeEditEvent, RecipeEvent, RecipeEvents } from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { assistantRecipes, showOriginalRecipes } from "@/Recipes/runtime"
-import { ExtractedRecipe } from "@/domain/Recipe"
-import { testIdentity } from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+import {
+  layerHandlerTransaction,
+  layerJournal,
+  writeEvents,
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
+import {
+  RecipeEditEvent,
+  RecipeEvent,
+  RecipeEvents,
+} from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import {
+  assistantRecipes,
+  showOriginalRecipes,
+} from "../src/recipes/services/runtime.ts"
+import { ExtractedRecipe } from "#domain/Recipe"
+import { testIdentity } from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // The assistant reads a recipe as the user sees it: with its unsaved edits,
 // unless the user switched back to the original. Its edits add to the unsaved

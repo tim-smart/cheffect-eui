@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, withSeededApp } from "./harness"
+import { hasChromium, withSeededApp } from "./harness.ts"
 
 // A menu's recipe count needs the menu entries as well as the menus, so the
 // menu list can show before the counts load. A count that hasn't loaded must

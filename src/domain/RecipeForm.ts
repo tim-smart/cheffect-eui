@@ -1,4 +1,6 @@
 import * as DateTime from "effect/DateTime"
+import * as Schema from "effect/Schema"
+import * as SchemaTransformation from "effect/SchemaTransformation"
 import {
   DurationOrNull,
   LiteralsOrNull,
@@ -6,9 +8,8 @@ import {
   RatingOrNull,
   RequiredString,
   StringOrNull,
-} from "@/lib/FormSchemas"
-import * as Schema from "effect/Schema"
-import * as SchemaTransformation from "effect/SchemaTransformation"
+} from "./FormSchemas.ts"
+import { generateUuidBytes } from "./Id.ts"
 import {
   Ingredient,
   IngredientsComponent,
@@ -16,8 +17,7 @@ import {
   RecipeId,
   Step,
   Unit,
-} from "@/domain/Recipe"
-import { generateUuidBytes } from "@/lib/Id"
+} from "./Recipe.ts"
 
 export const IngredientFormSchema = Schema.Struct({
   name: RequiredString,

@@ -7,18 +7,24 @@ import * as Schema from "effect/Schema"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { MealPlanLayer } from "@/MealPlan"
-import { MealPlanDayNoteEvent, MealPlanEvents } from "@/MealPlan/Events"
-import { MealPlanRepo } from "@/MealPlan/Repo"
-import { RecipeRepo } from "@/Recipes/Repo"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { MealPlanLayer } from "../src/mealPlan/services/Handlers.ts"
+import {
+  MealPlanDayNoteEvent,
+  MealPlanEvents,
+} from "../src/mealPlan/services/Events.ts"
+import { MealPlanRepo } from "../src/mealPlan/services/Repo.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
 import {
   MealPlanDayNote,
   MealPlanDayNoteIdFromString,
-} from "@/domain/MealPlanDayNote"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry } from "./harness/eventlog"
-import { type MakeLayer, converge } from "./harness/convergence"
+} from "#domain/MealPlanDayNote"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry } from "./harness/eventlog.ts"
+import { type MakeLayer, converge } from "./harness/convergence.ts"
 
 // A `set` of a note that exists replaces it as the newest write, and an older
 // `set` keeps the fields newer patches wrote, so two devices importing the

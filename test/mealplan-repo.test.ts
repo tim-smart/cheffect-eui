@@ -8,23 +8,33 @@ import * as Schema from "effect/Schema"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { MealPlanLayer } from "@/MealPlan"
-import { MealPlanEntryEvent, MealPlanEvents } from "@/MealPlan/Events"
-import { MealPlanRepo } from "@/MealPlan/Repo"
-import { RecipesLayer } from "@/Recipes"
-import { RecipeEvent, RecipeEvents, recipeDeleted } from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { MealPlanEntryIdFromString } from "@/domain/MealPlanEntry"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { MealPlanLayer } from "../src/mealPlan/services/Handlers.ts"
+import {
+  MealPlanEntryEvent,
+  MealPlanEvents,
+} from "../src/mealPlan/services/Events.ts"
+import { MealPlanRepo } from "../src/mealPlan/services/Repo.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
+import {
+  RecipeEvent,
+  RecipeEvents,
+  recipeDeleted,
+} from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { MealPlanEntryIdFromString } from "#domain/MealPlanEntry"
 import {
   Ingredient,
   IngredientsComponent,
   Recipe,
   RecipeIdFromString,
   Step,
-} from "@/domain/Recipe"
-import { testIdentity } from "./harness/eventlog"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
+} from "#domain/Recipe"
+import { testIdentity } from "./harness/eventlog.ts"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // The meal plan joins its entries with the recipes snapshot: an
 // entry whose recipe is missing (not synced yet, or never) is hidden, and one

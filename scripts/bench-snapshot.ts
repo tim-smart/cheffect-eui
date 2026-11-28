@@ -11,7 +11,7 @@
 
 import * as path from "node:path"
 import { createServer } from "vite"
-import { openBrowser } from "../test/e2e/harness"
+import { openBrowser } from "../test/e2e/harness.ts"
 
 const server = await createServer({
   configFile: path.resolve("vite.config.ts"),

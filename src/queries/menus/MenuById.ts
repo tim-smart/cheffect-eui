@@ -1,11 +1,11 @@
-import { MenuRepo } from "@/Menus/Repo"
-import { menuByIdStream } from "@/Menus/menus"
-import type { RecipeRepo } from "@/Recipes/Repo"
-import { Menu } from "@/domain/Menu"
-import { MenuDayNote } from "@/domain/MenuDayNote"
-import { MenuEntry } from "@/domain/MenuEntry"
+import { Menu } from "#domain/Menu"
+import { MenuDayNote } from "#domain/MenuDayNote"
+import { MenuEntry } from "#domain/MenuEntry"
 import { Query } from "@effect/ui"
 import { Effect, Option, Schema, Stream } from "effect"
+import { MenuRepo } from "../../menus/services/Repo.ts"
+import { menuByIdStream } from "../../menus/services/menus.ts"
+import type { RecipeRepo } from "../../recipes/services/Repo.ts"
 
 export const MenuDetailValue = Schema.Struct({
   menu: Menu,

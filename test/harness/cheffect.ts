@@ -3,18 +3,24 @@ import * as Layer from "effect/Layer"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { AiChatLayer } from "@/AiChat/Handlers"
-import { CheffectEvents, journalDatabaseName } from "@/EventLog"
-import { GroceriesLayer } from "@/Groceries"
-import { exportAll } from "@/ExportFile"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { MealPlanLayer } from "@/MealPlan"
-import { MenusLayer } from "@/Menus"
-import { RecipesLayer } from "@/Recipes"
-import { SettingsLayer } from "@/Settings/Handlers"
-import { TimersLayer } from "@/Timers"
-import { testIdentity } from "./eventlog"
-import { layerFreshIndexedDb } from "./indexeddb"
+import { AiChatLayer } from "../../src/aiChat/services/Handlers.ts"
+import {
+  CheffectEvents,
+  journalDatabaseName,
+} from "../../src/database/services/EventLog.ts"
+import { GroceriesLayer } from "../../src/groceries/services/Handlers.ts"
+import { exportAll } from "../../src/database/services/ExportFile.ts"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../../src/database/services/IndexedDb.ts"
+import { MealPlanLayer } from "../../src/mealPlan/services/Handlers.ts"
+import { MenusLayer } from "../../src/menus/services/Handlers.ts"
+import { RecipesLayer } from "../../src/recipes/services/Handlers.ts"
+import { SettingsLayer } from "../../src/settings/services/Handlers.ts"
+import { TimersLayer } from "../../src/timers/services/Handlers.ts"
+import { testIdentity } from "./eventlog.ts"
+import { layerFreshIndexedDb } from "./indexeddb.ts"
 
 // The app's whole EventLog on a fresh fake-indexeddb: every group, every
 // handler, the journal under its real name so the durability barrier finds

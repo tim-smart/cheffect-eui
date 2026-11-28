@@ -12,13 +12,17 @@ import * as NetAddress from "effect/net/NetAddress"
 import * as RpcClient from "effect/rpc/RpcClient"
 import * as RpcSerialization from "effect/rpc/RpcSerialization"
 import * as Socket from "effect/socket/Socket"
-import { storeId } from "@/EventLog"
-import { uuidString } from "@/lib/Id"
-import * as Server from "../../server/Server"
-import { RecipeEditEvent, RecipeEvent, RecipeEvents } from "@/Recipes/Events"
-import { sampleRecipe } from "../fixtures/event-samples"
-import { testIdentity } from "../harness/eventlog"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { storeId } from "../../src/database/services/EventLog.ts"
+import { uuidString } from "#domain/Id"
+import * as Server from "../../server/Server.ts"
+import {
+  RecipeEditEvent,
+  RecipeEvent,
+  RecipeEvents,
+} from "../../src/recipes/services/Events.ts"
+import { sampleRecipe } from "../fixtures/event-samples.ts"
+import { testIdentity } from "../harness/eventlog.ts"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 // Opening a share link: the app strips the fragment and
 // shows the join dialog; accepting wipes the seeded data, stores the identity

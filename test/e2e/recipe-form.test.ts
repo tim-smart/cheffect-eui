@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, journalSettled, withSeededApp } from "./harness"
+import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 // The recipe form's photo field takes whatever the recipe schema takes: a
 // path like "/placeholder.svg" is a photo link too. The browser's own URL

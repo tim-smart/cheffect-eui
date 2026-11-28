@@ -1,10 +1,10 @@
-import * as Model from "effect/schema/Model"
 import * as DateTime from "effect/DateTime"
 import * as Duration from "effect/Duration"
 import * as Equal from "effect/Equal"
 import * as Hash from "effect/Hash"
 import * as Schema from "effect/Schema"
-import { UuidBytes, UuidFromString, uuidString } from "@/lib/Id"
+import * as Model from "effect/schema/Model"
+import { UuidBytes, UuidFromString, uuidString } from "./Id.ts"
 
 export const TimerId = UuidBytes("TimerId")
 export type TimerId = typeof TimerId.Type

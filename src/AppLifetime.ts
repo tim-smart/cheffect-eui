@@ -1,18 +1,28 @@
 /**
  * What runs for the life of the app, outside any component: the recipe
  * extraction jobs, timer notifications, the install prompt, the dev seed, the
- * service worker and the system theme. `main.ts` launches it beside the root,
- * on the same `AppServices`.
+ * service worker, the system theme and the navigation bridge. The root
+ * component provides it, on top of `AppServices`, so it lasts as long as the
+ * app.
  */
+import { Router } from "@effect/ui"
 import { Effect, Layer, Stream } from "effect"
 import { registerSW } from "virtual:pwa-register"
-import { seedDevData } from "@/dev/seedDevRecipes"
-import { syncServerImportsSetting, syncUrlChanges } from "@/EventLog"
-import { InstallPrompt } from "@/lib/installPrompt"
-import { RecipeExtractionManager } from "@/Recipes/RecipeExtractionManager"
-import { aiHelpersLayer } from "@/services/AiHelpers"
-import { openAiApiKey, openAiApiUrl, openAiModel } from "@/Settings"
-import { TimerNotifications } from "@/Timers/TimerNotifications"
+import { aiHelpersLayer } from "./ai/services/AiHelpers.ts"
+import {
+  syncServerImportsSetting,
+  syncUrlChanges,
+} from "./database/services/EventLog.ts"
+import { seedDevData } from "./dev/services/seedDevRecipes.ts"
+import { location, setNavigator } from "./lib/navigation.ts"
+import { InstallPrompt } from "./pwa/services/installPrompt.ts"
+import { RecipeExtractionManager } from "./recipes/services/RecipeExtractionManager.ts"
+import {
+  openAiApiKey,
+  openAiApiUrl,
+  openAiModel,
+} from "./settings/services/Settings.ts"
+import { TimerNotifications } from "./timers/services/TimerNotifications.ts"
 
 // The seed reads every module's repo on load, so e2e tests that need a
 // screen's data unloaded turn it off once the store is seeded.
@@ -94,7 +104,33 @@ const SystemTheme = Layer.effectDiscard(
   ),
 )
 
+// Modules outside the component tree, such as a toast's "View" button or the
+// AI assistant, navigate and read the location through `lib/navigation`.
+// This connects it to the Router for the life of the app.
+const Navigation = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const router = yield* Router.Router
+    const run = Effect.runForkWith(yield* Effect.context<never>())
+    setNavigator((href, options) => {
+      run(router.navigate(href, options))
+    })
+    yield* router.changes.pipe(
+      Stream.runForEach(() =>
+        Effect.sync(() =>
+          location.set({
+            pathname: window.location.pathname,
+            search: window.location.search,
+            href: window.location.pathname + window.location.search,
+          }),
+        ),
+      ),
+      Effect.forkScoped,
+    )
+  }),
+)
+
 export const AppLifetime = Layer.mergeAll(
+  Navigation,
   Extraction,
   TimerNotifications,
   InstallPrompt,

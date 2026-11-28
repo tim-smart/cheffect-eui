@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import type * as Scope from "effect/Scope"
-import type { TableName } from "@/IndexedDb"
+import type { TableName } from "../database/services/IndexedDb.ts"
 
 // The keys of the records each table's writers touched, for snapshots that
 // reload only those records instead of the whole table.

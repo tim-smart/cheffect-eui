@@ -1,8 +1,8 @@
-import * as Model from "effect/schema/Model"
 import * as Schema from "effect/Schema"
-import { UuidBytes, UuidFromString, uuidString } from "@/lib/Id"
-import { Recipe } from "@/domain/Recipe"
-import { UnknownToXml } from "@/domain/Xml"
+import * as Model from "effect/schema/Model"
+import { UuidBytes, UuidFromString, uuidString } from "./Id.ts"
+import { Recipe } from "./Recipe.ts"
+import { UnknownToXml } from "./Xml.ts"
 
 export const MealPlanEntryId = UuidBytes("MealPlanEntryId")
 export type MealPlanEntryId = typeof MealPlanEntryId.Type

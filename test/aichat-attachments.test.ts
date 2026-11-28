@@ -5,7 +5,7 @@ import {
   attachmentType,
   inlineTextFiles,
   pastedImages,
-} from "@/AiChat/Attachments"
+} from "../src/aiChat/services/Attachments.ts"
 
 // The chat model reads images and PDFs as files, and text files once they're
 // read into the message. Anything else can't be attached.

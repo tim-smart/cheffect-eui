@@ -8,7 +8,7 @@ import {
   fetchResponse,
   type FetchOptions,
   userAgentFor,
-} from "../server/fetchGuard"
+} from "../server/fetchGuard.ts"
 
 // The importer's `/fetch` endpoint fetches whatever URL it is given, so it
 // only reaches public addresses, on every redirect, and gives up on pages

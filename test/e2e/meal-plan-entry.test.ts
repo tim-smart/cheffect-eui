@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import { hasChromium, withSeededApp } from "./harness"
+import { hasChromium, withSeededApp } from "./harness.ts"
 
 // Opening the meal plan from the tab bar. The screen must change once, to a
 // page that already has its week: not a rebuilt recipes page first, nor the

@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
 import * as Schema from "effect/Schema"
-import { UuidBytes, UuidFromString } from "@/lib/Id"
+import { UuidBytes, UuidFromString } from "#domain/Id"
 
 // Entity ids are UUID bytes inside the app and canonical `8-4-4-4-12` strings
 // at every edge: routes, AI tool schemas, export files, primary keys and

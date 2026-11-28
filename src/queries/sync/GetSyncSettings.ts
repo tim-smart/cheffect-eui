@@ -1,3 +1,5 @@
+import { Query } from "@effect/ui"
+import { Option, Redacted, Schema, Stream } from "effect"
 import {
   defaultSyncServerUrl,
   identitySetting,
@@ -5,9 +7,7 @@ import {
   syncEnabledSetting,
   syncServerImportsSetting,
   syncServerUrlSetting,
-} from "@/EventLog"
-import { Query } from "@effect/ui"
-import { Option, Redacted, Schema, Stream } from "effect"
+} from "../../database/services/EventLog.ts"
 
 export const SyncSettingsState = Schema.Struct({
   enabled: Schema.Boolean,

@@ -1,6 +1,6 @@
-import { toastLabels } from "@/lib/toast"
 import { Query } from "@effect/ui"
 import { Schema, Stream } from "effect"
+import { toastLabels } from "../../toasts/services/toast.ts"
 
 const ToastLabels = Schema.Struct({
   action: Schema.UndefinedOr(Schema.String),

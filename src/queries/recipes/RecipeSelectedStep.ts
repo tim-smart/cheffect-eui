@@ -1,6 +1,6 @@
-import { recipeSelectedSteps } from "@/Recipes/runtime"
 import { Query } from "@effect/ui"
 import { Schema, Stream } from "effect"
+import { recipeSelectedSteps } from "../../recipes/services/runtime.ts"
 
 /** The step the recipe's page has selected; the assistant reads it too */
 export class RecipeSelectedStep extends Query.StreamService<RecipeSelectedStep>()(

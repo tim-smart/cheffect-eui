@@ -23,7 +23,7 @@ test("the compiled Vercel import endpoints run in native Node ESM", async () => 
         "api/youtube.ts",
         "server/youtube.ts",
         "server/youtubeTranscript.ts",
-        "src/Recipes/youtube.ts",
+        "src/recipes/services/youtube.ts",
       ],
       outbase: root,
       outdir: dir,

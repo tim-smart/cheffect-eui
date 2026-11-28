@@ -12,24 +12,28 @@ import {
   layerJournal,
   writeEvent,
   writeEvents,
-} from "@/EventLog"
-import { QueryBuilder, databaseName, layerDatabase } from "@/IndexedDb"
-import { RecipesLayer } from "@/Recipes"
+} from "../src/database/services/EventLog.ts"
+import {
+  QueryBuilder,
+  databaseName,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { RecipesLayer } from "../src/recipes/services/Handlers.ts"
 import {
   RecipeEditEvent,
   RecipeEvent,
   RecipeEvents,
   recipeIngredientScale,
-} from "@/Recipes/Events"
-import { RecipeRepo } from "@/Recipes/Repo"
-import { ExtractedRecipe, Recipe } from "@/domain/Recipe"
+} from "../src/recipes/services/Events.ts"
+import { RecipeRepo } from "../src/recipes/services/Repo.ts"
+import { ExtractedRecipe, Recipe } from "#domain/Recipe"
 import {
   type FakeRemote,
   makeEntry,
   makeFakeRemote,
   testIdentity,
-} from "./harness/eventlog"
-import { freshIndexedDb, layerFreshIndexedDb } from "./harness/indexeddb"
+} from "./harness/eventlog.ts"
+import { freshIndexedDb, layerFreshIndexedDb } from "./harness/indexeddb.ts"
 
 // After any write the recipes snapshot must hold what a new page load would
 // read: the same recipes, in the same order, whether the write was a local

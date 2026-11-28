@@ -5,12 +5,12 @@ import {
   defaultGrocerySelection,
   groceryCandidates,
   selectedGroceryItems,
-} from "@/Groceries/candidates"
+} from "../src/groceries/services/candidates.ts"
 import {
   ExtractedRecipe,
   Ingredient,
   IngredientsComponent,
-} from "@/domain/Recipe"
+} from "#domain/Recipe"
 
 const recipe = (title: string, ingredients: ReadonlyArray<string>) =>
   new ExtractedRecipe({

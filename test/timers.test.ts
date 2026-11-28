@@ -10,13 +10,20 @@ import * as Stream from "effect/Stream"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import { QueryBuilder, layerDatabase } from "@/IndexedDb"
-import { TimersLayer } from "@/Timers"
-import { TimerRepo } from "@/Timers/Repo"
-import { TimerEvent, TimerEvents, timerRunningState } from "@/Timers/Events"
-import { Timer, TimerIdFromString } from "@/domain/Timer"
-import { layerFreshIndexedDb } from "./harness/indexeddb"
-import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog"
+import {
+  QueryBuilder,
+  layerDatabase,
+} from "../src/database/services/IndexedDb.ts"
+import { TimersLayer } from "../src/timers/services/Handlers.ts"
+import { TimerRepo } from "../src/timers/services/Repo.ts"
+import {
+  TimerEvent,
+  TimerEvents,
+  timerRunningState,
+} from "../src/timers/services/Events.ts"
+import { Timer, TimerIdFromString } from "#domain/Timer"
+import { layerFreshIndexedDb } from "./harness/indexeddb.ts"
+import { makeEntry, makeFakeRemote, testIdentity } from "./harness/eventlog.ts"
 
 // Pause and add-time compute a whole Timer, createdAt included, and write a
 // patch of only its running state.
