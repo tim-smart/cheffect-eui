@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+.direnv/
+dist/
+dist-server/
+.env
+package-lock.json
+.lalph/
+test-results/
