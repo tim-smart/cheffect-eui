@@ -14,7 +14,7 @@ import { inputClass } from "@/components/ui/input"
 import { Recipe } from "@/domain/Recipe"
 import { RecipeRepo, searchRecipes } from "@/Recipes/Repo"
 import { recipesStream } from "@/Recipes/runtime"
-import { RecipeList } from "./List"
+import { RecipeList } from "@/Recipes/List"
 
 /** The saved recipes matching `query`, by title. Follows the EventLog. */
 export class PickerRecipes extends Query.StreamService<PickerRecipes>()(

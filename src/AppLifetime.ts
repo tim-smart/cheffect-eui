@@ -6,13 +6,13 @@
  */
 import { Effect, Layer, Stream } from "effect"
 import { registerSW } from "virtual:pwa-register"
-import { seedDevData } from "./dev/seedDevRecipes"
-import { syncServerImportsSetting, syncUrlChanges } from "./EventLog"
-import { InstallPrompt } from "./lib/installPrompt"
-import { RecipeExtractionManager } from "./Recipes/RecipeExtractionManager"
-import { aiHelpersLayer } from "./services/AiHelpers"
-import { openAiApiKey, openAiApiUrl, openAiModel } from "./Settings"
-import { TimerNotifications } from "./Timers/TimerNotifications"
+import { seedDevData } from "@/dev/seedDevRecipes"
+import { syncServerImportsSetting, syncUrlChanges } from "@/EventLog"
+import { InstallPrompt } from "@/lib/installPrompt"
+import { RecipeExtractionManager } from "@/Recipes/RecipeExtractionManager"
+import { aiHelpersLayer } from "@/services/AiHelpers"
+import { openAiApiKey, openAiApiUrl, openAiModel } from "@/Settings"
+import { TimerNotifications } from "@/Timers/TimerNotifications"
 
 // The seed reads every module's repo on load, so e2e tests that need a
 // screen's data unloaded turn it off once the store is seeded.

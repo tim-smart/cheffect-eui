@@ -1,4 +1,4 @@
-import type { GroceryAisle } from "./GroceryItem"
+import type { GroceryAisle } from "@/domain/GroceryItem"
 
 // A starting aisle for ingredients nobody has filed yet. The aisle learned for
 // a name always wins, so a user's correction sticks.

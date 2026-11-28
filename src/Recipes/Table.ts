@@ -1,5 +1,5 @@
 import * as IndexedDbTable from "@effect/platform-browser/IndexedDbTable"
-import { RecipeEditEvent, RecipeEvent } from "./Events"
+import { RecipeEditEvent, RecipeEvent } from "@/Recipes/Events"
 
 // Rows are stored as their events write them.
 export const RecipeRow = RecipeEvent.schema

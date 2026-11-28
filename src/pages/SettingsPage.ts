@@ -1,19 +1,5 @@
-import { Command, Component, Head, UiSchema } from "@effect/ui"
-import { Html, HtmlFiles } from "@effect/ui/html"
-import { AlertDialog, Combobox, Menu, Select } from "@effect/ui-kit"
-import { countries } from "country-data-list"
-import { Layer, Redacted, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import {
-  Check,
-  ChevronDown,
-  ChevronsUpDown,
-  Import,
-  MoreVertical,
-  Search,
-  Share,
-} from "lucide"
-import type { IconNode } from "lucide"
+import { clearAiMemory } from "@/AiChat/runtime"
+import type { AppServices } from "@/AppServices"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import {
@@ -27,18 +13,173 @@ import {
 } from "@/components/ui/dialog"
 import { inputClass, labelClass } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { SettingName, SettingText } from "@/queries/settings/SettingText"
+import { importPaprika } from "@/Recipes/actions"
 import {
-  ClearAiMemory,
-  ExportAllData,
-  HoldImportFile,
-  ImportHeldFile,
-  ImportPaprika,
-  SaveSettingText,
-  SettingName,
-  SettingText,
-  importAllLayer,
-} from "@/queries/Settings"
+  aiChatModel,
+  aiCountry,
+  exportAllData,
+  importAllData,
+  mealPlanWeekStart,
+  openAiApiKey,
+  openAiApiUrl,
+  openAiModel,
+} from "@/Settings"
 import { SyncSettings } from "@/Sync/SyncSettings"
+import { Command, Component, Head, UiSchema } from "@effect/ui"
+import { AlertDialog, Combobox, Menu, Select } from "@effect/ui-kit"
+import { Html, HtmlFiles } from "@effect/ui/html"
+import { countries } from "country-data-list"
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import type { IconNode } from "lucide"
+import {
+  Check,
+  ChevronDown,
+  ChevronsUpDown,
+  Import,
+  MoreVertical,
+  Search,
+  Share,
+} from "lucide"
+
+// The settings Settings shows as text, by name. Each reads and writes the text
+// its input holds, through the setting's `schemaInput`.
+const textSettings = {
+  openAiApiKey,
+  openAiApiUrl,
+  aiChatModel,
+  openAiModel,
+  aiCountry,
+  mealPlanWeekStart,
+} as const
+// Import all data
+//
+// A `File` can't live in a Model, so the one picked for "Import all data"
+// waits here while the user confirms. Each component that provides these
+// Commands gets its own.
+
+class HeldImportFile extends Context.Service<
+  HeldImportFile,
+  { current: Option.Option<File> }
+>()("settings/HeldImportFile") {
+  static readonly layer = Layer.sync(HeldImportFile, () => ({
+    current: Option.none<File>(),
+  }))
+}
+/**
+ * Saves the text typed into a setting's input. Empty text clears it; text the
+ * setting can't decode changes nothing.
+ */
+export class SaveSettingText extends Command.Service<SaveSettingText>()(
+  "settings/SaveSettingText",
+  { args: { name: SettingName, text: Schema.Redacted(Schema.String) } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(Effect.context<AppServices>(), (context) => ({ name, text }) => {
+      const setting = textSettings[
+        name
+      ] as (typeof textSettings)["openAiApiUrl"]
+      return Schema.decodeEffect(setting.schemaInput)(
+        Redacted.value(text),
+      ).pipe(
+        Effect.flatMap((value) => setting.set(value)),
+        Effect.tapCause(Effect.logWarning),
+        Effect.ignore,
+        Effect.provideContext(context),
+      )
+    }),
+  )
+}
+/** Forgets what the AI chat learned, such as allergies and preferences */
+export class ClearAiMemory extends Command.Service<ClearAiMemory>()(
+  "settings/ClearAiMemory",
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<AppServices>(),
+      (context) => () =>
+        clearAiMemory.pipe(
+          Effect.tapCause(Effect.logWarning),
+          Effect.ignore,
+          Effect.provideContext(context),
+        ),
+    ),
+  )
+}
+/** Shares a file with everything on this device, where files can be shared */
+export class ExportAllData extends Command.Service<ExportAllData>()(
+  "settings/ExportAllData",
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<AppServices>(),
+      (context) => () =>
+        exportAllData.pipe(
+          Effect.tapCause(Effect.logWarning),
+          Effect.ignore,
+          Effect.provideContext(context),
+        ),
+    ),
+  )
+}
+/** Imports recipes from a Paprika export, with a toast for the outcome */
+export class ImportPaprika extends Command.Service<ImportPaprika>()(
+  "settings/ImportPaprika",
+  { args: { file: Schema.instanceOf(File) } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<AppServices>(),
+      (context) =>
+        ({ file }) =>
+          importPaprika(file).pipe(
+            Effect.ignore,
+            Effect.provideContext(context),
+          ),
+    ),
+  )
+}
+/** Keeps the file picked for "Import all data" until it's confirmed */
+export class HoldImportFile extends Command.Service<HoldImportFile>()(
+  "settings/HoldImportFile",
+  { args: { file: Schema.instanceOf(File) } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const held = yield* HeldImportFile
+      return ({ file }) =>
+        Effect.sync(() => {
+          held.current = Option.some(file)
+        })
+    }),
+  )
+}
+/** Imports the held file, with a toast for the outcome */
+export class ImportHeldFile extends Command.Service<ImportHeldFile>()(
+  "settings/ImportHeldFile",
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const held = yield* HeldImportFile
+      const context = yield* Effect.context<AppServices>()
+      return () =>
+        Effect.suspend(() => {
+          const file = held.current
+          held.current = Option.none()
+          return Option.match(file, {
+            onNone: () => Effect.void,
+            onSome: (file) => importAllData(file),
+          })
+        }).pipe(Effect.ignore, Effect.provideContext(context))
+    }),
+  )
+}
+/** The Commands of the "Import all data" flow, sharing the held file */
+export const importAllLayer = Layer.mergeAll(
+  HoldImportFile.layer,
+  ImportHeldFile.layer,
+).pipe(Layer.provide(HeldImportFile.layer))
 
 // Setting fields
 //

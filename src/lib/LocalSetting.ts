@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 import type * as Stream from "effect/Stream"
-import * as Cell from "./Cell"
+import * as Cell from "@/lib/Cell"
 
 export interface LocalSetting<A> {
   readonly key: string

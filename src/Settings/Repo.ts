@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Stream from "effect/Stream"
 import { makeSnapshot } from "@/lib/Snapshot"
-import type { SettingRow } from "./Table"
+import type { SettingRow } from "@/Settings/Table"
 
 // Every setting's encoded value, keyed by setting name. Decoding is left to
 // each setting's atom, which knows its schema.

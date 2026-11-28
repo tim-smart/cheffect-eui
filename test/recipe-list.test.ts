@@ -1,19 +1,18 @@
-import { test } from "node:test"
-import * as assert from "node:assert/strict"
-import * as DateTime from "effect/DateTime"
-import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
-import * as Option from "effect/Option"
-import * as Stream from "effect/Stream"
 import {
   ExtractedRecipe,
   Ingredient,
   IngredientsComponent,
   Recipe,
 } from "@/domain/Recipe"
+import { SearchRecipes } from "@/queries/recipes/SearchRecipes"
 import { RecipeRepo, searchRecipes, type Recipes } from "@/Recipes/Repo"
-import { SearchRecipes } from "@/queries/Recipes"
-
+import * as DateTime from "effect/DateTime"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Option from "effect/Option"
+import * as Stream from "effect/Stream"
+import * as assert from "node:assert/strict"
+import { test } from "node:test"
 test("the recipe list remains usable when edits fail to load", async () => {
   const recipe = new ExtractedRecipe({
     title: "Soup",

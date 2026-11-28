@@ -3,15 +3,43 @@
  * the list, the timers, the stacking and the ARIA. `ToastRelay`, inside its
  * closure, passes on what `lib/toast` posts from anywhere in the app.
  */
+import { pressToastButton, toastDismissed } from "@/lib/toast"
+import { ToastButtonLabels } from "@/queries/toasts/ToastButtonLabels"
+import { Command } from "@effect/ui"
+import { Effect, Schema, Stream } from "effect"
+
+import { Icon } from "@/components/Icon"
+import { toastRequests } from "@/lib/toast"
 import { Component, Subscription, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
 import { ToastProvider } from "@effect/ui-kit"
-import { Layer, Schema, Stream } from "effect"
+import { Html } from "@effect/ui/html"
+import { Layer } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { CircleAlert, CircleCheck, LoaderCircle, X } from "lucide"
-import { toastRequests } from "@/lib/toast"
-import { DismissedToast, PressToast, ToastButtonLabels } from "@/queries/Toasts"
-import { Icon } from "./Icon"
+
+/** Presses a toast's action or cancel button */
+export class PressToast extends Command.Service<PressToast>()(
+  "app/PressToast",
+  {
+    args: {
+      id: Schema.String,
+      button: Schema.Literals(["action", "cancel"]),
+    },
+  },
+) {
+  static readonly layer = this.toLayer(({ id, button }) =>
+    Effect.sync(() => pressToastButton(id, button)),
+  )
+}
+/** Tells `lib/toast` the provider closed a toast, so its `onDismiss` runs */
+export class DismissedToast extends Command.Service<DismissedToast>()(
+  "app/DismissedToast",
+  { args: { id: Schema.String } },
+) {
+  static readonly layer = this.toLayer(({ id }) =>
+    Effect.sync(() => toastDismissed(id)),
+  )
+}
 
 const ToastRelayMessage = UiSchema.TaggedEnum({
   PostedToast: {

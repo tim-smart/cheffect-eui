@@ -23,29 +23,29 @@ import * as BrowserKeyValueStore from "@effect/platform-browser/BrowserKeyValueS
 import * as BrowserSocket from "@effect/platform-browser/BrowserSocket"
 import * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import { IndexedDbQueryError } from "@effect/platform-browser/IndexedDbQueryBuilder"
-import * as LocalSetting from "./lib/LocalSetting"
-import { AiChatEvents } from "./AiChat/Events"
-import { AiChatLayer } from "./AiChat/Handlers"
-import { GroceriesLayer } from "./Groceries"
-import { GroceryEvents } from "./Groceries/Events"
-import { MealPlanLayer } from "./MealPlan"
-import { MealPlanEvents } from "./MealPlan/Events"
-import { MenusLayer } from "./Menus"
-import { MenuEvents } from "./Menus/Events"
-import { RecipesLayer } from "./Recipes"
-import { RecipeEvents } from "./Recipes/Events"
-import { SettingsLayer } from "./Settings/Handlers"
-import { SettingsEvents } from "./Settings/Events"
-import { TimersLayer } from "./Timers"
-import { TimerEvents } from "./Timers/Events"
-import { withWebLock } from "./lib/WebLock"
+import * as LocalSetting from "@/lib/LocalSetting"
+import { AiChatEvents } from "@/AiChat/Events"
+import { AiChatLayer } from "@/AiChat/Handlers"
+import { GroceriesLayer } from "@/Groceries"
+import { GroceryEvents } from "@/Groceries/Events"
+import { MealPlanLayer } from "@/MealPlan"
+import { MealPlanEvents } from "@/MealPlan/Events"
+import { MenusLayer } from "@/Menus"
+import { MenuEvents } from "@/Menus/Events"
+import { RecipesLayer } from "@/Recipes"
+import { RecipeEvents } from "@/Recipes/Events"
+import { SettingsLayer } from "@/Settings/Handlers"
+import { SettingsEvents } from "@/Settings/Events"
+import { TimersLayer } from "@/Timers"
+import { TimerEvents } from "@/Timers/Events"
+import { withWebLock } from "@/lib/WebLock"
 import {
   QueryBuilder,
   type TableName,
   layerIndexedDb,
   setDatabaseBlocked,
   tableNames,
-} from "./IndexedDb"
+} from "@/IndexedDb"
 
 // Events
 //

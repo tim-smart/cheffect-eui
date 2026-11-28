@@ -1,3 +1,19 @@
+import { AiChatSession } from "@/AiChat/AiChatService"
+import { accept, attachmentType, pastedImages } from "@/AiChat/Attachments"
+import { ChatMarkdown } from "@/AiChat/MarkdownView"
+import { ToolActivityList } from "@/AiChat/ToolActivity"
+import { closeRequests } from "@/AiChat/closeRequests"
+import { groceryCurrentList } from "@/Groceries/currentList"
+import { TimerList } from "@/Timers/TimerList"
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import * as Cell from "@/lib/Cell"
+import { toast } from "@/lib/toast"
+import { AiChatAttachments } from "@/queries/aiChat/AiChatAttachments"
+import type { ChatItem } from "@/queries/aiChat/AiChatConversation"
+import { AiChatConversation } from "@/queries/aiChat/AiChatConversation"
+import { AiChatStatus } from "@/queries/aiChat/AiChatStatus"
+import { AppRoute } from "@/routes"
 import {
   Command,
   Component,
@@ -23,26 +39,159 @@ import {
   Square,
   X,
 } from "lucide"
-import { accept, pastedImages } from "./AiChat/Attachments"
-import { ChatMarkdown } from "./AiChat/MarkdownView"
-import { ToolActivityList } from "./AiChat/ToolActivity"
-import { TimerList } from "./Timers/TimerList"
-import { Icon } from "./components/Icon"
-import { buttonClass } from "./components/ui/button"
-import {
-  AiChatAttachments,
-  AiChatConversation,
-  AiChatStatus,
-  AttachAiChatFiles,
-  type ChatItem,
-  ClearAiChat,
-  closeRequests,
-  OpenAiChatLink,
-  RemoveAiChatAttachment,
-  ResumeAiChat,
-  SendAiChatMessage,
-} from "./queries/AiChat"
-import { AppRoute } from "./routes"
+
+// -----------------------------------------------------------------------------
+// Attachments
+// -----------------------------------------------------------------------------
+
+interface Attachment {
+  readonly file: File
+  /** An object URL to preview an image with */
+  readonly previewUrl: string | undefined
+}
+// The files waiting to go with the next message. `File`s aren't plain data,
+// so they wait here rather than in the chat's Model.
+const attachments: Cell.Cell<ReadonlyArray<Attachment>> = Cell.of<
+  ReadonlyArray<Attachment>
+>([])
+const revoke = (attachment: Attachment) => {
+  if (attachment.previewUrl !== undefined) {
+    URL.revokeObjectURL(attachment.previewUrl)
+  }
+}
+// -----------------------------------------------------------------------------
+// Sending
+// -----------------------------------------------------------------------------
+
+const takeAttachments = Effect.sync(() => {
+  const taken = attachments.get()
+  attachments.set([])
+  taken.forEach(revoke)
+  if (taken.length === 0) return null
+  const transfer = new DataTransfer()
+  taken.forEach(({ file }) => transfer.items.add(file))
+  return transfer.files
+})
+/**
+ * Adds files to the next message. Files the model can't read are left out
+ * with a toast, and a file with the name of one already attached is skipped.
+ */
+export class AttachAiChatFiles extends Command.Service<AttachAiChatFiles>()(
+  "aiChat/AttachAiChatFiles",
+  { args: { files: Schema.Array(Schema.instanceOf(File)) } },
+) {
+  static readonly layer = this.toLayer(({ files }) =>
+    Effect.sync(() => {
+      const unsupported = files.filter((f) => attachmentType(f) === undefined)
+      if (unsupported.length > 0) {
+        toast.error(
+          `Can't attach ${unsupported.map((f) => f.name).join(", ")}`,
+          {
+            description:
+              "Attach images (PNG, JPEG, WebP, GIF), PDFs, or text, Markdown, CSV or JSON files.",
+          },
+        )
+      }
+      const supported = files.filter((f) => attachmentType(f) !== undefined)
+      if (supported.length === 0) return
+      attachments.update((current) => {
+        const names = new Set(current.map(({ file }) => file.name))
+        const added: Array<Attachment> = []
+        for (const file of supported) {
+          if (names.has(file.name)) continue
+          names.add(file.name)
+          added.push({
+            file,
+            previewUrl: file.type.startsWith("image/")
+              ? URL.createObjectURL(file)
+              : undefined,
+          })
+        }
+        return [...current, ...added]
+      })
+    }),
+  )
+}
+export class RemoveAiChatAttachment extends Command.Service<RemoveAiChatAttachment>()(
+  "aiChat/RemoveAiChatAttachment",
+  { args: { name: Schema.String } },
+) {
+  static readonly layer = this.toLayer(({ name }) =>
+    Effect.sync(() =>
+      attachments.update((current) =>
+        current.filter((attachment) => {
+          if (attachment.file.name !== name) return true
+          revoke(attachment)
+          return false
+        }),
+      ),
+    ),
+  )
+}
+/**
+ * Sends a message with the files waiting to go with it, and streams the
+ * reply into the conversation. A new message stops the reply still coming,
+ * as `Command.interrupt` does.
+ */
+export class SendAiChatMessage extends Command.Service<SendAiChatMessage>()(
+  "aiChat/SendAiChatMessage",
+  { args: { text: Schema.String }, mode: "switch" },
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const session = yield* AiChatSession
+      return ({ text }) =>
+        takeAttachments.pipe(
+          Effect.flatMap((files) => session.send({ text, files })),
+          Effect.catchCause(Effect.logError),
+        )
+    }),
+  )
+}
+/** Clears the conversation on this device and the ones it syncs with */
+export class ClearAiChat extends Command.Service<ClearAiChat>()(
+  "aiChat/ClearAiChat",
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const session = yield* AiChatSession
+      return () => session.clear.pipe(Effect.catchCause(Effect.logError))
+    }),
+  )
+}
+/** Brings an inactive chat back, so the next message continues it */
+export class ResumeAiChat extends Command.Service<ResumeAiChat>()(
+  "aiChat/ResumeAiChat",
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const session = yield* AiChatSession
+      return () => session.resume.pipe(Effect.catchCause(Effect.logError))
+    }),
+  )
+}
+/**
+ * Opens a link from the chat in the app. The groceries page shows whichever
+ * list this device last chose, so a link that names a list chooses it first.
+ */
+export class OpenAiChatLink extends Command.Service<OpenAiChatLink>()(
+  "aiChat/OpenAiChatLink",
+  { args: { href: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const router = yield* Router.Router
+      return ({ href }) =>
+        Effect.gen(function* () {
+          const url = new URL(href, window.location.origin)
+          if (url.pathname === "/groceries" && url.searchParams.has("list")) {
+            yield* groceryCurrentList.set(url.searchParams.get("list") || null)
+          }
+          yield* router.navigate(url.pathname)
+        })
+    }),
+  )
+}
 
 // ⌘J on Apple keyboards and Ctrl+J elsewhere opens and closes the chat, where
 // other apps put their assistant. In Chrome and Edge on Windows and Linux

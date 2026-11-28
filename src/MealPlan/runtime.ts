@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect"
 import type { MealPlanDayNote } from "@/domain/MealPlanDayNote"
 import { writeEvent } from "@/EventLog"
 import { uuidString } from "@/lib/Id"
-import { MealPlanRepo, type PlannedEntry } from "./Repo"
+import { MealPlanRepo, type PlannedEntry } from "@/MealPlan/Repo"
 import { MealPlanEntryEvent, MealPlanDayNoteEvent } from "@/MealPlan/Events"
 
 // Writes entries and notes as new `set` entries. A `set` replaces the whole

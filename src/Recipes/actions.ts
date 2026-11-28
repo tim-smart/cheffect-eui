@@ -19,14 +19,14 @@ import { withToast } from "@/lib/withToast"
 import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
 import { AiHelpers, aiHelpersLayer } from "@/services/AiHelpers"
 import { aiCountry } from "@/Settings"
-import { RecipeEditEvent, RecipeEvent, recipeUpdate } from "./Events"
-import { recipesFromPaprika } from "./paprika"
-import { RecipeRepo } from "./Repo"
+import { RecipeEditEvent, RecipeEvent, recipeUpdate } from "@/Recipes/Events"
+import { recipesFromPaprika } from "@/Recipes/paprika"
+import { RecipeRepo } from "@/Recipes/Repo"
 import {
   importRecipes,
   setModifiedRecipe,
   showOriginalRecipes,
-} from "./runtime"
+} from "@/Recipes/runtime"
 
 const recipeIdFromString = Schema.decodeSync(RecipeIdFromString)
 

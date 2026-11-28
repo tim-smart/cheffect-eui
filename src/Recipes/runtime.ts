@@ -12,8 +12,13 @@ import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 import * as Stream from "effect/Stream"
 import { writeEvent } from "@/EventLog"
-import { RecipeEditEvent, RecipeEvent } from "./Events"
-import { findRecipe, findRecipeEdit, recipeAsShown, RecipeRepo } from "./Repo"
+import { RecipeEditEvent, RecipeEvent } from "@/Recipes/Events"
+import {
+  findRecipe,
+  findRecipeEdit,
+  recipeAsShown,
+  RecipeRepo,
+} from "@/Recipes/Repo"
 import * as Cell from "@/lib/Cell"
 import * as LocalSetting from "@/lib/LocalSetting"
 

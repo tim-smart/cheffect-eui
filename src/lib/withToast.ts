@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as Fiber from "effect/Fiber"
-import { toast } from "./toast"
+import { toast } from "@/lib/toast"
 
 export const withToast =
   <A, E, Args extends ReadonlyArray<any>>(

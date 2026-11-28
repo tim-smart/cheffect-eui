@@ -2,8 +2,8 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as EventJournal from "effect/eventlog/EventJournal"
 import { SyncRemote } from "@/EventLog"
-import { join } from "./Join"
-import { takeJoinLink } from "./ShareLink"
+import { join } from "@/Sync/Join"
+import { takeJoinLink } from "@/Sync/ShareLink"
 
 // The share link this page was opened with, taken out of the address bar
 // before the router starts (see main.ts).

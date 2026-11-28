@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect"
 import { writeEvents } from "@/EventLog"
-import { AiMemoryEntryEvent } from "./Events"
-import { AiChatRepo } from "./Repo"
+import { AiMemoryEntryEvent } from "@/AiChat/Events"
+import { AiChatRepo } from "@/AiChat/Repo"
 
 // Kept apart from `AiChatService.ts` so Settings can clear memory without
 // pulling in the chat.

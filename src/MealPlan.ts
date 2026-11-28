@@ -2,13 +2,13 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as EventRow from "effect/eventlog/EventRow"
-import { QueryBuilder } from "./IndexedDb"
-import { tableRowHandler } from "./lib/rowHandler"
+import { QueryBuilder } from "@/IndexedDb"
+import { tableRowHandler } from "@/lib/rowHandler"
 import {
   MealPlanDayNoteEvent,
   MealPlanEntryEvent,
   MealPlanEvents,
-} from "./MealPlan/Events"
+} from "@/MealPlan/Events"
 
 const MealPlanHandlers = EventLog.group(MealPlanEvents, (handlers) =>
   Effect.gen(function* () {

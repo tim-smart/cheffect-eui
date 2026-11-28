@@ -9,7 +9,7 @@ import { uuidString } from "@/lib/Id"
 import { makeSnapshot } from "@/lib/Snapshot"
 import { compareText } from "@/lib/text"
 import { RecipeRepo, type Recipes } from "@/Recipes/Repo"
-import type { MealPlanDayNoteRow, MealPlanRow } from "./Table"
+import type { MealPlanDayNoteRow, MealPlanRow } from "@/MealPlan/Table"
 
 // Reads
 //

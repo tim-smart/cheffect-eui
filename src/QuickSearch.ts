@@ -1,17 +1,33 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
-import { Combobox, Dialog } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { ChefHat, Search } from "lucide"
 import { Icon } from "@/components/Icon"
 import { dialogBackdropClass } from "@/components/ui/dialog"
 import type { Recipe } from "@/domain/Recipe"
 import { cn } from "@/lib/utils"
-import { CloseAiChat } from "@/queries/AiChat"
-import { SearchRecipes } from "@/queries/Recipes"
+import { SearchRecipes } from "@/queries/recipes/SearchRecipes"
 import { recipeMeta } from "@/Recipes/Tiles"
 import { AppRoute } from "@/routes"
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Combobox, Dialog } from "@effect/ui-kit"
+import { Html, HtmlSubscription } from "@effect/ui/html"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { ChefHat, Search } from "lucide"
+
+// -----------------------------------------------------------------------------
+// Closing from elsewhere
+// -----------------------------------------------------------------------------
+
+const closeListeners = new Set<() => void>()
+/**
+ * Closes the chat, keeping its draft and conversation, such as when the quick
+ * search opens a page the chat would cover.
+ */
+export class CloseAiChat extends Command.Service<CloseAiChat>()(
+  "aiChat/CloseAiChat",
+) {
+  static readonly layer = this.toLayer(() =>
+    Effect.sync(() => closeListeners.forEach((listener) => listener())),
+  )
+}
 
 // ⌘K on Apple keyboards, Ctrl+K elsewhere. Ctrl+K on a Mac deletes to the
 // end of the line in text fields, so it is left to do that. Apple keyboards

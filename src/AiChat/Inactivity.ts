@@ -3,7 +3,7 @@ import * as Prompt from "effect/ai/Prompt"
 import * as Schema from "effect/Schema"
 import { AiChatTurnId, PromptJson } from "@/domain/AiChatTurn"
 import { generateUuidBytes } from "@/lib/Id"
-import { AiChatTurnEvent } from "./Events"
+import { AiChatTurnEvent } from "@/AiChat/Events"
 
 // A chat left alone for an hour is put aside: it fades, and the next message
 // starts a fresh chat unless it's resumed first. A chat was last used at its

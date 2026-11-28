@@ -1,9 +1,38 @@
+import { sharedUrl } from "@/lib/shareTarget"
+import { createRecipeFromUrl } from "@/Recipes/actions"
+import { AppRoute } from "@/routes"
+import { isAiEnabled } from "@/services/AiHelpers"
 import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
 import { Html } from "@effect/ui/html"
-import { Schema } from "effect"
-import { sharedUrl } from "@/lib/shareTarget"
-import { ImportSharedUrl } from "@/queries/AddRecipe"
-import { AppRoute } from "@/routes"
+import { Effect, Schema } from "effect"
+
+const withContext = <R>() => Effect.context<R>()
+/**
+ * Queues a link shared to the app, when the AI is set up; without it the
+ * share is dropped, as the reference does
+ */
+export class ImportSharedUrl extends Command.Service<ImportSharedUrl>()(
+  "recipes/ImportSharedUrl",
+  { args: { url: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      withContext<
+        | Effect.Services<typeof isAiEnabled>
+        | Effect.Services<ReturnType<typeof createRecipeFromUrl>>
+      >(),
+      (context) =>
+        ({ url }) =>
+          isAiEnabled.pipe(
+            Effect.flatMap((enabled) =>
+              enabled ? createRecipeFromUrl(url) : Effect.void,
+            ),
+            Effect.provideContext(context),
+            Effect.ignore({ log: true }),
+          ),
+    ),
+  )
+}
 
 const ImportRoute = AppRoute.subset(["Import"])
 

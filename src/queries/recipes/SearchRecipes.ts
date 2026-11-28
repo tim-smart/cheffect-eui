@@ -1,8 +1,8 @@
-import { Command, Query } from "@effect/ui"
-import { Effect, Schema, Stream } from "effect"
-import { Recipe, SortByValue } from "@/domain/Recipe"
 import { RecipeRepo, searchRecipes } from "@/Recipes/Repo"
 import { recipeSortBySetting, recipesStream } from "@/Recipes/runtime"
+import { Recipe, SortByValue } from "@/domain/Recipe"
+import { Query } from "@effect/ui"
+import { Effect, Schema, Stream } from "effect"
 
 /**
  * The saved recipes matching `query`, in the order the user picked, which is
@@ -34,14 +34,5 @@ export class SearchRecipes extends Query.StreamService<SearchRecipes>()(
             Stream.provideContext(context),
           ),
     ),
-  )
-}
-
-export class SetRecipeSortBy extends Command.Service<SetRecipeSortBy>()(
-  "recipes/SetRecipeSortBy",
-  { args: { sortBy: SortByValue } },
-) {
-  static readonly layer = this.toLayer(({ sortBy }) =>
-    recipeSortBySetting.set(sortBy),
   )
 }

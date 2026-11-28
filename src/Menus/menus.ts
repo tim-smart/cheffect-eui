@@ -5,7 +5,7 @@ import type { Menu } from "@/domain/Menu"
 import { writeEvent } from "@/EventLog"
 import { idEquals } from "@/lib/Id"
 import { recipesStream } from "@/Recipes/runtime"
-import { dayPreviews, menuDetail, MenuRepo, recipeCounts } from "./Repo"
+import { dayPreviews, menuDetail, MenuRepo, recipeCounts } from "@/Menus/Repo"
 import { MenuEntryEvent, MenuDayNoteEvent, menuUpdate } from "@/Menus/Events"
 
 // Reads

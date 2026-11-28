@@ -8,10 +8,10 @@ import {
   GroceryItemEvent,
   IngredientAisleEvent,
   IngredientAliasEvent,
-} from "./Groceries/Events"
-import { QueryBuilder } from "./IndexedDb"
-import { normalizeIngredientName } from "./domain/GroceryItem"
-import { tableRowHandler } from "./lib/rowHandler"
+} from "@/Groceries/Events"
+import { QueryBuilder } from "@/IndexedDb"
+import { normalizeIngredientName } from "@/domain/GroceryItem"
+import { tableRowHandler } from "@/lib/rowHandler"
 
 // Aisles, aisle orders and aliases are stored under their primary keys: the
 // normalised name, the `[list, aisle]` key, and the `[source, name]` key.

@@ -5,41 +5,41 @@ import type * as EventJournal from "effect/eventlog/EventJournal"
 import * as EventLog from "effect/eventlog/EventLog"
 import type * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import type { IndexedDbQueryError } from "@effect/platform-browser/IndexedDbQueryBuilder"
-import { AiMemoryEntryEvent } from "./AiChat/Events"
+import { AiMemoryEntryEvent } from "@/AiChat/Events"
 import {
   AiMemoryEntry,
   AiMemoryEntryIdFromString,
-} from "./domain/AiMemoryEntry"
-import { GroceryAisleOrder } from "./domain/GroceryAisleOrder"
+} from "@/domain/AiMemoryEntry"
+import { GroceryAisleOrder } from "@/domain/GroceryAisleOrder"
 import {
   GroceryItem,
   GroceryItemIdFromString,
   StoredGroceryAisle,
-} from "./domain/GroceryItem"
-import { IngredientAisle } from "./domain/IngredientAisle"
+} from "@/domain/GroceryItem"
+import { IngredientAisle } from "@/domain/IngredientAisle"
 import {
   MealPlanDayNote,
   MealPlanDayNoteIdFromString,
-} from "./domain/MealPlanDayNote"
-import { MealPlanEntryIdFromString } from "./domain/MealPlanEntry"
-import { Menu, MenuIdFromString } from "./domain/Menu"
-import { MenuDayNote, MenuDayNoteIdFromString } from "./domain/MenuDayNote"
-import { MenuEntry, MenuEntryIdFromString } from "./domain/MenuEntry"
-import { Recipe, RecipeEdit, RecipeIdFromString } from "./domain/Recipe"
-import { Timer, TimerIdFromString } from "./domain/Timer"
-import { CheffectEvents, durabilityBarrier } from "./EventLog"
+} from "@/domain/MealPlanDayNote"
+import { MealPlanEntryIdFromString } from "@/domain/MealPlanEntry"
+import { Menu, MenuIdFromString } from "@/domain/Menu"
+import { MenuDayNote, MenuDayNoteIdFromString } from "@/domain/MenuDayNote"
+import { MenuEntry, MenuEntryIdFromString } from "@/domain/MenuEntry"
+import { Recipe, RecipeEdit, RecipeIdFromString } from "@/domain/Recipe"
+import { Timer, TimerIdFromString } from "@/domain/Timer"
+import { CheffectEvents, durabilityBarrier } from "@/EventLog"
 import {
   GroceryAisleOrderEvent,
   GroceryItemEvent,
   IngredientAisleEvent,
   IngredientAliasEvent,
-} from "./Groceries/Events"
-import { QueryBuilder } from "./IndexedDb"
-import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "./MealPlan/Events"
-import { MenuDayNoteEvent, MenuEntryEvent, MenuEvent } from "./Menus/Events"
-import { RecipeEditEvent, RecipeEvent } from "./Recipes/Events"
-import { SettingEvent } from "./Settings/Events"
-import { TimerEvent } from "./Timers/Events"
+} from "@/Groceries/Events"
+import { QueryBuilder } from "@/IndexedDb"
+import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "@/MealPlan/Events"
+import { MenuDayNoteEvent, MenuEntryEvent, MenuEvent } from "@/Menus/Events"
+import { RecipeEditEvent, RecipeEvent } from "@/Recipes/Events"
+import { SettingEvent } from "@/Settings/Events"
+import { TimerEvent } from "@/Timers/Events"
 
 // Export files
 //

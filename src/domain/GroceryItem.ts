@@ -8,10 +8,15 @@ import {
   UuidFromString,
   uuidString,
 } from "@/lib/Id"
-import { Ingredient, Recipe, RecipeId, RecipeIdFromString } from "./Recipe"
+import {
+  Ingredient,
+  Recipe,
+  RecipeId,
+  RecipeIdFromString,
+} from "@/domain/Recipe"
 import * as DateTime from "effect/DateTime"
 import * as Struct from "effect/Struct"
-import { UnknownToXml } from "./Xml"
+import { UnknownToXml } from "@/domain/Xml"
 import * as Csv from "@vanillaes/csv"
 
 // Synced in grocery items, learned aisles and aisle orders, and every stored

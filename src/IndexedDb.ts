@@ -4,26 +4,26 @@ import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
-import * as Cell from "./lib/Cell"
+import * as Cell from "@/lib/Cell"
 import * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import * as IndexedDbDatabase from "@effect/platform-browser/IndexedDbDatabase"
 import { IndexedDbTransaction } from "@effect/platform-browser/IndexedDbQueryBuilder"
 import type * as IndexedDbTable from "@effect/platform-browser/IndexedDbTable"
 import * as IndexedDbVersion from "@effect/platform-browser/IndexedDbVersion"
-import { AiChatTurnsTable, AiMemoryEntriesTable } from "./AiChat/Table"
+import { AiChatTurnsTable, AiMemoryEntriesTable } from "@/AiChat/Table"
 import {
   GroceryAisleOrdersTable,
   GroceryItemsTable,
   IngredientAislesTable,
   IngredientAliasesTable,
-} from "./Groceries/Table"
-import { MealPlanDayNotesTable, MealPlanTable } from "./MealPlan/Table"
-import { MenuDayNotesTable, MenuEntriesTable, MenusTable } from "./Menus/Table"
-import { RecipeExtractJobsTable } from "./RecipeExtractJobs/Table"
-import { RecipeEditsTable, RecipesTable } from "./Recipes/Table"
-import { SettingsTable } from "./Settings/Table"
-import { TimersTable } from "./Timers/Table"
-import { TableChanges } from "./lib/TableChanges"
+} from "@/Groceries/Table"
+import { MealPlanDayNotesTable, MealPlanTable } from "@/MealPlan/Table"
+import { MenuDayNotesTable, MenuEntriesTable, MenusTable } from "@/Menus/Table"
+import { RecipeExtractJobsTable } from "@/RecipeExtractJobs/Table"
+import { RecipeEditsTable, RecipesTable } from "@/Recipes/Table"
+import { SettingsTable } from "@/Settings/Table"
+import { TimersTable } from "@/Timers/Table"
+import { TableChanges } from "@/lib/TableChanges"
 
 export const databaseName = "cheffect"
 

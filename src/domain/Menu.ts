@@ -7,7 +7,7 @@ import {
   UuidFromString,
   uuidString,
 } from "@/lib/Id"
-import { UnknownToXml } from "./Xml"
+import { UnknownToXml } from "@/domain/Xml"
 
 export const MenuId = UuidBytes("MenuId")
 export type MenuId = typeof MenuId.Type

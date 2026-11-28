@@ -1,5 +1,5 @@
 import * as IndexedDbTable from "@effect/platform-browser/IndexedDbTable"
-import { AiChatTurnEvent, AiMemoryEntryEvent } from "./Events"
+import { AiChatTurnEvent, AiMemoryEntryEvent } from "@/AiChat/Events"
 
 // Rows are stored as their events write them. Both have random ids, so
 // removes hard-delete.

@@ -6,8 +6,8 @@ import * as Schedule from "effect/Schedule"
 import * as Stream from "effect/Stream"
 import type { Timer, TimerId } from "@/domain/Timer"
 import { writeEvent } from "@/EventLog"
-import { TimerEvent, timerRunningState } from "./Events"
-import { TimerRepo } from "./Repo"
+import { TimerEvent, timerRunningState } from "@/Timers/Events"
+import { TimerRepo } from "@/Timers/Repo"
 
 /** The active timers, then every change */
 export const activeTimersStream = TimerRepo.useSync((_) => _.stream).pipe(

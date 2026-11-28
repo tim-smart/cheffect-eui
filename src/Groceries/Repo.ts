@@ -13,12 +13,16 @@ import {
 import { uuidString } from "@/lib/Id"
 import { makeSnapshot } from "@/lib/Snapshot"
 import { compareText, includesFolded } from "@/lib/text"
-import { canonicalKey, decodeAliases, type IngredientAliases } from "./aliases"
+import {
+  canonicalKey,
+  decodeAliases,
+  type IngredientAliases,
+} from "@/Groceries/aliases"
 import type {
   GroceryAisleOrderRow,
   GroceryItemRow,
   IngredientAisleRow,
-} from "./Table"
+} from "@/Groceries/Table"
 
 // Reads
 //

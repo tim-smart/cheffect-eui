@@ -13,10 +13,10 @@ import {
   syncServerUrlKey,
 } from "@/EventLog"
 import { withWebLock } from "@/lib/WebLock"
-import { isSyncKey } from "./ShareLink"
+import { isSyncKey } from "@/Sync/ShareLink"
 
-export { makeShareLink, parseJoinInput } from "./ShareLink"
-export type { JoinRequest } from "./ShareLink"
+export { makeShareLink, parseJoinInput } from "@/Sync/ShareLink"
+export type { JoinRequest } from "@/Sync/ShareLink"
 
 export class InvalidSyncKey extends Schema.TaggedError<InvalidSyncKey>()(
   "InvalidSyncKey",

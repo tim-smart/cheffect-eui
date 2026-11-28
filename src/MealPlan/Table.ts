@@ -1,5 +1,5 @@
 import * as IndexedDbTable from "@effect/platform-browser/IndexedDbTable"
-import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "./Events"
+import { MealPlanDayNoteEvent, MealPlanEntryEvent } from "@/MealPlan/Events"
 
 // Rows are stored as their events write them. Ids are random, so removes
 // hard-delete.

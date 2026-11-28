@@ -1,15 +1,25 @@
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import { SortBy, SortByValue } from "@/domain/Recipe"
+import { SearchRecipes } from "@/queries/recipes/SearchRecipes"
+import { recipeSortBySetting } from "@/Recipes/runtime"
+import { RecipeTile } from "@/Recipes/Tiles"
+import { AppRoute } from "@/routes"
 import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
-import { Html, HtmlSubscription } from "@effect/ui/html"
 import { Menu } from "@effect/ui-kit"
+import { Html, HtmlSubscription } from "@effect/ui/html"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ArrowDownWideNarrow, Check, ChefHat, Search, X } from "lucide"
-import { SortBy, SortByValue } from "@/domain/Recipe"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { SearchRecipes, SetRecipeSortBy } from "@/queries/Recipes"
-import { RecipeTile } from "@/Recipes/Tiles"
-import { AppRoute } from "@/routes"
+
+export class SetRecipeSortBy extends Command.Service<SetRecipeSortBy>()(
+  "recipes/SetRecipeSortBy",
+  { args: { sortBy: SortByValue } },
+) {
+  static readonly layer = this.toLayer(({ sortBy }) =>
+    recipeSortBySetting.set(sortBy),
+  )
+}
 
 const RecipesRoute = AppRoute.subset(["Recipes"])
 

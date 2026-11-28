@@ -4,7 +4,7 @@ import * as Ref from "effect/Ref"
 import * as Schedule from "effect/Schedule"
 import * as Stream from "effect/Stream"
 import { toast } from "@/lib/toast"
-import { dismissTimer, timerUiStatesStream } from "./timers"
+import { dismissTimer, timerUiStatesStream } from "@/Timers/timers"
 import * as FiberHandle from "effect/FiberHandle"
 import type { Timer, TimerId } from "@/domain/Timer"
 

@@ -6,7 +6,7 @@ import * as Stream from "effect/Stream"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import type * as IndexedDbQueryBuilder from "@effect/platform-browser/IndexedDbQueryBuilder"
 import { QueryBuilder, type RowOf, type TableName } from "@/IndexedDb"
-import { TableChanges } from "./TableChanges"
+import { TableChanges } from "@/lib/TableChanges"
 
 // Every read is answered from a per-table snapshot: the whole table, loaded
 // on the first read and kept live by reloading whenever the table's

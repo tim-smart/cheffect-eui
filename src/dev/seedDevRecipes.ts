@@ -1,5 +1,5 @@
-import { seedGroceryItems } from "./seedGroceryItems"
-import { seedPadding, seedRecipes } from "./seedRecipes"
+import { seedGroceryItems } from "@/dev/seedGroceryItems"
+import { seedPadding, seedRecipes } from "@/dev/seedRecipes"
 import { GroceryItem } from "@/domain/GroceryItem"
 import type { Recipe } from "@/domain/Recipe"
 import { Menu } from "@/domain/Menu"

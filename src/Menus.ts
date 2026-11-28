@@ -3,15 +3,15 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as EventRow from "effect/eventlog/EventRow"
-import { MenuId } from "./domain/Menu"
-import { QueryBuilder, withWriteTransaction } from "./IndexedDb"
+import { MenuId } from "@/domain/Menu"
+import { QueryBuilder, withWriteTransaction } from "@/IndexedDb"
 import {
   MenuDayNoteEvent,
   MenuEntryEvent,
   MenuEvent,
   MenuEvents,
-} from "./Menus/Events"
-import type { MenuRow } from "./Menus/Table"
+} from "@/Menus/Events"
+import type { MenuRow } from "@/Menus/Table"
 
 // Entries and notes are separate rows from their menu, so a menu remove
 // doesn't conflict with a concurrent write to one of them. A removed menu

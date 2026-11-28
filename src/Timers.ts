@@ -2,9 +2,9 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as EventLog from "effect/eventlog/EventLog"
 import * as EventRow from "effect/eventlog/EventRow"
-import { QueryBuilder } from "./IndexedDb"
-import { tableRowHandler } from "./lib/rowHandler"
-import { TimerEvent, TimerEvents } from "./Timers/Events"
+import { QueryBuilder } from "@/IndexedDb"
+import { tableRowHandler } from "@/lib/rowHandler"
+import { TimerEvent, TimerEvents } from "@/Timers/Events"
 
 const TimersHandlers = EventLog.group(TimerEvents, (handlers) =>
   Effect.gen(function* () {

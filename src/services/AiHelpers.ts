@@ -5,7 +5,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import { PageFetcher } from "./PageFetcher"
+import { PageFetcher } from "@/services/PageFetcher"
 import {
   findRecipeJsonLd,
   type PageText,

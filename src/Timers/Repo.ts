@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Stream from "effect/Stream"
 import { Timer } from "@/domain/Timer"
 import { makeSnapshot } from "@/lib/Snapshot"
-import type { TimerRow } from "./Table"
+import type { TimerRow } from "@/Timers/Table"
 
 // Active timers, oldest first. The id breaks ties so every device lists
 // timers started in the same millisecond in the same order.

@@ -9,7 +9,7 @@ import * as Stream from "effect/Stream"
 import { GroceryAisle, GroceryItem } from "@/domain/GroceryItem"
 import { compareText } from "@/lib/text"
 import { AiHelpers, aiHelpersLayer } from "@/services/AiHelpers"
-import { groceryCurrentList } from "./currentList"
+import { groceryCurrentList } from "@/Groceries/currentList"
 import {
   aisleOrder,
   autocomplete,
@@ -18,10 +18,10 @@ import {
   listItems,
   inPantry,
   listNames,
-} from "./Repo"
-import { IngredientAliasEvent } from "./Events"
-import { type GroceryItemWrite, writeGroceryItems } from "./runtime"
-import { tidyList } from "./tidy"
+} from "@/Groceries/Repo"
+import { IngredientAliasEvent } from "@/Groceries/Events"
+import { type GroceryItemWrite, writeGroceryItems } from "@/Groceries/runtime"
+import { tidyList } from "@/Groceries/tidy"
 
 // Reads
 

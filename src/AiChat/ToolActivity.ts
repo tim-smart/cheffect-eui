@@ -1,4 +1,7 @@
+import { Icon } from "@/components/Icon"
+import type { ToolCall } from "@/queries/aiChat/AiChatConversation"
 import type { Html } from "@effect/ui/html"
+import type { IconNode } from "lucide"
 import {
   BookOpen,
   BookPlus,
@@ -17,10 +20,6 @@ import {
   Timer,
   Wrench,
 } from "lucide"
-import type { IconNode } from "lucide"
-import { Icon } from "@/components/Icon"
-import type { ToolCall } from "@/queries/AiChat"
-
 // The sous-chef's tool calls read as a prep log: one short line per call
 // saying what was done, in the words of the kitchen rather than the API. A
 // line can be opened to see exactly what went in and what came back.

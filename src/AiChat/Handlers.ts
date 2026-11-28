@@ -4,7 +4,11 @@ import * as EventLog from "effect/eventlog/EventLog"
 import * as EventRow from "effect/eventlog/EventRow"
 import { QueryBuilder } from "@/IndexedDb"
 import { tableRowHandler } from "@/lib/rowHandler"
-import { AiChatEvents, AiChatTurnEvent, AiMemoryEntryEvent } from "./Events"
+import {
+  AiChatEvents,
+  AiChatTurnEvent,
+  AiMemoryEntryEvent,
+} from "@/AiChat/Events"
 
 // The handlers live here rather than in `src/AiChat.tsx`, which is the chat
 // UI.

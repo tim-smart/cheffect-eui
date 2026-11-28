@@ -7,7 +7,7 @@ import { Recipe, type RecipeEdit, type SortBy } from "@/domain/Recipe"
 import { uuidString } from "@/lib/Id"
 import { makeSnapshot } from "@/lib/Snapshot"
 import { compareText, foldCase } from "@/lib/text"
-import type { RecipeEditRow, RecipeRow } from "./Table"
+import type { RecipeEditRow, RecipeRow } from "@/Recipes/Table"
 
 // Reads
 //

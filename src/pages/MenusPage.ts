@@ -3,30 +3,105 @@
  * name and size. A tile's menu adds it to the meal plan, renames it in place,
  * or removes it.
  */
-import { Component, Head, UiSchema, type View } from "@effect/ui"
-import { Html, HtmlCommand } from "@effect/ui/html"
-import { Menu as DropdownMenu } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Calendar, ChefHat, Edit, MoreVertical, Plus, Trash } from "lucide"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { inputClass } from "@/components/ui/input"
-import type { Menu } from "@/domain/Menu"
-import type { Recipe } from "@/domain/Recipe"
-import { cn } from "@/lib/utils"
+import { writeEvent } from "@/EventLog"
+import { MenuEvent, menuUpdate } from "@/Menus/Events"
+import { MenuRepo } from "@/Menus/Repo"
+import { Menu, MenuId } from "@/domain/Menu"
+import { Recipe } from "@/domain/Recipe"
+import { navigate } from "@/lib/navigation"
+import type { MenuListValue } from "@/queries/menus/MenuList"
+import { MenuList } from "@/queries/menus/MenuList"
+import { AppRoute } from "@/routes"
+import { Command } from "@effect/ui"
+import { DateTime, Effect, Schema } from "effect"
+
 import {
   MealPlanDatePicker,
   MealPlanDatePickerTarget,
 } from "@/MealPlan/DatePicker"
-import {
-  CreateMenu,
-  MenuList,
-  type MenuListValue,
-  RemoveMenu,
-  RenameMenu,
-} from "@/queries/Menus"
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import { inputClass } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
 import { menuHref } from "@/routes"
+import { Component, Head, UiSchema, type View } from "@effect/ui"
+import { Menu as DropdownMenu } from "@effect/ui-kit"
+import { Html, HtmlCommand } from "@effect/ui/html"
+import { Layer } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Calendar, ChefHat, Edit, MoreVertical, Plus, Trash } from "lucide"
+
+// Writes
+//
+// A write that fails is logged, as the reference app did, and the menu shows
+// what was written.
+
+type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
+const writer = <Args, R extends WriteServices | MenuRepo>(
+  body: (args: Args) => Effect.Effect<void, unknown, R>,
+) =>
+  Effect.map(
+    Effect.context<R>(),
+    (context) => (args: Args) =>
+      body(args).pipe(
+        Effect.catchCause(Effect.logWarning),
+        Effect.provideContext(context),
+      ),
+  )
+const confirm = (message: string) =>
+  Effect.sync(() => typeof window !== "undefined" && window.confirm(message))
+/**
+ * Asks, then removes a menu. From the menu's own page, `leave` goes back to
+ * the list first.
+ */
+export class CreateMenu extends Command.Service<CreateMenu>()(
+  "menus/CreateMenu",
+  { args: { name: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ name }: { readonly name: string }) =>
+      writeEvent(MenuEvent.set(Menu.fromForm({ name: name.trim() }))),
+    ),
+  )
+}
+export class RenameMenu extends Command.Service<RenameMenu>()(
+  "menus/RenameMenu",
+  { args: { menu: Menu, name: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ menu, name }: { readonly menu: Menu; readonly name: string }) =>
+      Effect.gen(function* () {
+        const trimmed = name.trim()
+        if (trimmed === "" || trimmed === menu.name) return
+        yield* writeEvent(
+          menuUpdate({
+            ...menu,
+            name: trimmed,
+            updatedAt: yield* DateTime.now,
+          }),
+        )
+      }),
+    ),
+  )
+}
+
+export class RemoveMenu extends Command.Service<RemoveMenu>()(
+  "menus/RemoveMenu",
+  { args: { id: MenuId, leave: Schema.Boolean } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ id, leave }: { readonly id: MenuId; readonly leave: boolean }) =>
+      Effect.gen(function* () {
+        if (!(yield* confirm("Are you sure you want to remove this menu?"))) {
+          return
+        }
+        // Written before leaving, as leaving the page stops its Commands
+        yield* writeEvent(MenuEvent.remove({ id }))
+        if (leave) navigate(AppRoute.print(AppRoute.Menus()))
+      }),
+    ),
+  )
+}
 
 export const MenusPageMessage = UiSchema.TaggedEnum({
   ClickedNew: {},

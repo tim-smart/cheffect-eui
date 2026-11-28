@@ -1,17 +1,65 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { writeEvent } from "@/EventLog"
+import { addTimerDuration, dismissTimer, toggleTimer } from "@/Timers/timers"
+import { Icon } from "@/components/Icon"
+import { Timer, TimerIdFromString } from "@/domain/Timer"
+import type { TimerState } from "@/queries/timers/ActiveTimers"
+import { ActiveTimers } from "@/queries/timers/ActiveTimers"
+import { Command, Component, UiSchema } from "@effect/ui"
 import { Menu } from "@effect/ui-kit"
-import { Duration, Layer, Schema } from "effect"
+import { Html } from "@effect/ui/html"
+import { Context, Duration, Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Pause, Play, Plus, Trash2 } from "lucide"
-import { Icon } from "@/components/Icon"
-import {
-  ActiveTimers,
-  AddTimerDuration,
-  DismissTimer,
-  type TimerState,
-  ToggleTimer,
-} from "@/queries/Timers"
+type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
+const decodeTimerId = Schema.decodeSync(TimerIdFromString)
+const run =
+  <R>(context: Context.Context<R>) =>
+  <E>(effect: Effect.Effect<unknown, E, R>) =>
+    effect.pipe(
+      Effect.provideContext(context),
+      Effect.asVoid,
+      Effect.catchCause(Effect.logWarning),
+    )
+export class DismissTimer extends Command.Service<DismissTimer>()(
+  "timers/DismissTimer",
+  { args: { id: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<WriteServices>(),
+      (context) =>
+        ({ id }) =>
+          run(context)(dismissTimer(decodeTimerId(id))),
+    ),
+  )
+}
+/** Pauses a running timer, or resumes a paused one */
+export class ToggleTimer extends Command.Service<ToggleTimer>()(
+  "timers/ToggleTimer",
+  { args: { timer: Timer } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<WriteServices>(),
+      (context) =>
+        ({ timer }) =>
+          run(context)(toggleTimer(timer)),
+    ),
+  )
+}
+export class AddTimerDuration extends Command.Service<AddTimerDuration>()(
+  "timers/AddTimerDuration",
+  { args: { timer: Timer, minutes: Schema.Finite } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<WriteServices>(),
+      (context) =>
+        ({ timer, minutes }) =>
+          run(context)(addTimerDuration(timer, Duration.minutes(minutes))),
+    ),
+  )
+}
 
 const MAX_VISIBLE_TIMERS = 4
 const RING_SIZE = 56

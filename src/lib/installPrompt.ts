@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import { toast } from "./toast"
+import { toast } from "@/lib/toast"
 
 /** Offers to add Cheffect to the home screen when the browser allows it */
 export const InstallPrompt = Layer.effectDiscard(

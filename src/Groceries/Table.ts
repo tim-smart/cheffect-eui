@@ -3,7 +3,7 @@ import * as IndexedDbTable from "@effect/platform-browser/IndexedDbTable"
 import { GroceryAisleOrder } from "@/domain/GroceryAisleOrder"
 import { IngredientAisle } from "@/domain/IngredientAisle"
 import { IngredientAlias } from "@/domain/IngredientAlias"
-import { GroceryItemEvent } from "./Events"
+import { GroceryItemEvent } from "@/Groceries/Events"
 
 // Rows are stored as their events write them, under the row's key.
 export const GroceryItemRow = GroceryItemEvent.schema

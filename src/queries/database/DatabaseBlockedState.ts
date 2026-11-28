@@ -1,6 +1,6 @@
+import { databaseBlocked } from "@/IndexedDb"
 import { Query } from "@effect/ui"
 import { Schema } from "effect"
-import { databaseBlocked } from "@/IndexedDb"
 
 /**
  * Whether another tab holds the database open on an older version, which

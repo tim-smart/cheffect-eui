@@ -1,5 +1,29 @@
+import { type EventPayload, writeEvent, writeEvents } from "@/EventLog"
+import {
+  GroceryAisleOrderEvent,
+  GroceryItemEvent,
+  IngredientAisleEvent,
+} from "@/Groceries/Events"
+import { GroceryRow } from "@/Groceries/GroceryRow"
+import { groceryCurrentList } from "@/Groceries/currentList"
+import { beautifyGroceries } from "@/Groceries/groceries"
+import { addGroceryItems, deleteGroceryItems } from "@/Groceries/runtime"
+import { GroceryServices, groceryWriter } from "@/Groceries/write"
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import { inputClass } from "@/components/ui/input"
+import {
+  GroceryItem,
+  GroceryItemId,
+  PANTRY_GROCERY_LIST_NAME,
+} from "@/domain/GroceryItem"
+import { generateUuidBytes, uuidString } from "@/lib/Id"
+import { cn } from "@/lib/utils"
+import { IsAiEnabled } from "@/queries/ai/IsAiEnabled"
+import type { GroceryAisleGroup } from "@/queries/groceries/GroceryList"
+import { GroceryList } from "@/queries/groceries/GroceryList"
+import { GroceryNameSuggestions } from "@/queries/groceries/GroceryNameSuggestions"
 import { Command, Component, Head, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
 import {
   Autocomplete,
   Combobox,
@@ -7,6 +31,7 @@ import {
   Menu,
   SortableList,
 } from "@effect/ui-kit"
+import { Html } from "@effect/ui/html"
 import { DateTime, Duration, Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import {
@@ -22,28 +47,120 @@ import {
   WandSparkles,
   X,
 } from "lucide"
-import { GroceryItem, GroceryItemId } from "@/domain/GroceryItem"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { inputClass } from "@/components/ui/input"
-import { beautifyGroceries } from "@/Groceries/groceries"
-import { GroceryRow } from "@/Groceries/GroceryRow"
-import { addGroceryItems } from "@/Groceries/runtime"
-import { generateUuidBytes, uuidString } from "@/lib/Id"
-import { cn } from "@/lib/utils"
-import {
-  AiEnabled,
-  ClearGroceryItems,
-  ForgetGroceryName,
-  type GroceryAisleGroup,
-  GroceryList,
-  GroceryNameSuggestions,
-  type GroceryServices,
-  MoveGroceryItems,
-  moveCompletedTarget,
-  ReorderGroceryAisles,
-  SetGroceryCurrentList,
-} from "@/queries/Groceries"
+
+/**
+ * Removes the items the page showed, so an item another device added
+ * meanwhile survives the clear.
+ */
+export class ClearGroceryItems extends Command.Service<ClearGroceryItems>()(
+  "groceries/ClearGroceryItems",
+  { args: { ids: Schema.Array(GroceryItemId) } },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(({ ids }: { readonly ids: ReadonlyArray<GroceryItemId> }) =>
+      deleteGroceryItems(ids),
+    ),
+  )
+}
+/**
+ * Moves the items to `list`: each item's copy, unchecked, and its delete
+ * are one batch, so the originals never go without their copies.
+ */
+export class MoveGroceryItems extends Command.Service<MoveGroceryItems>()(
+  "groceries/MoveGroceryItems",
+  {
+    args: {
+      items: Schema.Array(GroceryItem),
+      list: Schema.NullOr(Schema.String),
+    },
+  },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(
+      ({
+        items,
+        list,
+      }: {
+        readonly items: ReadonlyArray<GroceryItem>
+        readonly list: string | null
+      }) =>
+        Effect.flatMap(DateTime.now, (now) =>
+          writeEvents(
+            items.flatMap((item): Array<EventPayload> => [
+              GroceryItemEvent.set(
+                new GroceryItem({
+                  ...item,
+                  id: GroceryItemId.make(generateUuidBytes()),
+                  list,
+                  completed: false,
+                  createdAt: now,
+                  updatedAt: now,
+                }),
+              ),
+              GroceryItemEvent.remove({ id: item.id }),
+            ]),
+          ),
+        ),
+    ),
+  )
+}
+/** The list the completed items move to from `list` */
+export const moveCompletedTarget = (list: string | null) =>
+  list === PANTRY_GROCERY_LIST_NAME ? null : PANTRY_GROCERY_LIST_NAME
+/** Shows another list on this device; `null` is the default list */
+export class SetGroceryCurrentList extends Command.Service<SetGroceryCurrentList>()(
+  "groceries/SetGroceryCurrentList",
+  { args: { list: Schema.NullOr(Schema.String) } },
+) {
+  static readonly layer = this.toLayer(({ list }) =>
+    groceryCurrentList.set(list),
+  )
+}
+/** Stores a list's aisle order, `aisles` in their new order */
+export class ReorderGroceryAisles extends Command.Service<ReorderGroceryAisles>()(
+  "groceries/ReorderGroceryAisles",
+  {
+    args: {
+      list: Schema.NullOr(Schema.String),
+      aisles: Schema.Array(Schema.String),
+    },
+  },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(
+      ({
+        list,
+        aisles,
+      }: {
+        readonly list: string | null
+        readonly aisles: ReadonlyArray<string>
+      }) =>
+        Effect.flatMap(DateTime.now, (updatedAt) =>
+          writeEvents(
+            aisles.map((aisle, sortOrder) =>
+              GroceryAisleOrderEvent.set({
+                list,
+                aisle,
+                sortOrder,
+                updatedAt,
+              }),
+            ),
+          ),
+        ),
+    ),
+  )
+}
+/** Forgets a learned name, so the add field stops suggesting it */
+export class ForgetGroceryName extends Command.Service<ForgetGroceryName>()(
+  "groceries/ForgetGroceryName",
+  { args: { name: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(({ name }: { readonly name: string }) =>
+      writeEvent(IngredientAisleEvent.remove({ name })),
+    ),
+  )
+}
 
 const defaultListName = "Grocery list"
 
@@ -212,7 +329,7 @@ export const GroceriesPageNoDeps = Html.component({
         model.draft.trim().length < 2 ? undefined : { query: model.draft },
       restore: false,
     },
-    aiEnabled: { query: AiEnabled, args: () => ({}), restore: false },
+    aiEnabled: { query: IsAiEnabled, args: () => ({}), restore: false },
   },
   restore: (model) => ({
     ...model,
@@ -878,7 +995,7 @@ export const GroceriesPage = GroceriesPageNoDeps.pipe(
     Layer.mergeAll(
       GroceryList.layer,
       GroceryNameSuggestions.layer,
-      AiEnabled.layer,
+      IsAiEnabled.layer,
       AddGroceryItem.layer,
       BeautifyGroceries.layer,
       ClearGroceryItems.layer,

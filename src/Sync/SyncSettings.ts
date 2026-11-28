@@ -1,10 +1,3 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Checkbox, Dialog, Switch } from "@effect/ui-kit"
-import { Layer, Option, Redacted, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Check, Copy, Eye, EyeOff, Share2, X } from "lucide"
-import { parseSyncServerUrl } from "@/EventLog"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import {
@@ -25,17 +18,95 @@ import {
   textareaClass,
 } from "@/components/ui/input"
 import {
-  CopySyncKey,
-  JoinTarget,
-  SetSyncEnabled,
-  SetSyncServerImports,
-  SetSyncServerUrl,
-  ShareSyncLink,
-  SyncSettings as SyncSettingsQuery,
-  joinTargetOf,
-} from "@/queries/Sync"
-import { JoinDialog } from "./JoinDialog"
-import { parseJoinInput } from "./ShareLink"
+  identitySetting,
+  parseSyncServerUrl,
+  serverUrlOf,
+  syncEnabledSetting,
+  syncServerImportsSetting,
+  syncServerUrlSetting,
+} from "@/EventLog"
+import { toast } from "@/lib/toast"
+import { SyncSettings as SyncSettingsQuery } from "@/queries/sync/GetSyncSettings"
+import { JoinDialog } from "@/Sync/JoinDialog"
+import { JoinTarget, joinTargetOf } from "@/Sync/joinTarget"
+import { makeShareLink, parseJoinInput } from "@/Sync/ShareLink"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Checkbox, Dialog, Switch } from "@effect/ui-kit"
+import { Html } from "@effect/ui/html"
+import { Effect, Layer, Option, Redacted, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Check, Copy, Eye, EyeOff, Share2, X } from "lucide"
+
+const copy = (text: string, done: string) =>
+  Effect.promise(() =>
+    navigator.clipboard.writeText(text).then(
+      () => {
+        toast.success(done)
+      },
+      () => {
+        toast.error("Couldn't copy to the clipboard.")
+      },
+    ),
+  )
+export class SetSyncEnabled extends Command.Service<SetSyncEnabled>()(
+  "sync/SetSyncEnabled",
+  { args: { enabled: Schema.Boolean } },
+) {
+  static readonly layer = this.toLayer(({ enabled }) =>
+    syncEnabledSetting.set(enabled),
+  )
+}
+/** Stores a server URL that `parseSyncServerUrl` accepted, or clears it */
+export class SetSyncServerUrl extends Command.Service<SetSyncServerUrl>()(
+  "sync/SetSyncServerUrl",
+  { args: { url: Schema.NullOr(Schema.String) } },
+) {
+  static readonly layer = this.toLayer(({ url }) =>
+    syncServerUrlSetting.set(Option.fromNullOr(url)),
+  )
+}
+export class SetSyncServerImports extends Command.Service<SetSyncServerImports>()(
+  "sync/SetSyncServerImports",
+  { args: { enabled: Schema.Boolean } },
+) {
+  static readonly layer = this.toLayer(({ enabled }) =>
+    syncServerImportsSetting.set(enabled),
+  )
+}
+export class CopySyncKey extends Command.Service<CopySyncKey>()(
+  "sync/CopySyncKey",
+) {
+  static readonly layer = this.toLayer(() =>
+    Effect.suspend(() => copy(identitySetting.current(), "Sync key copied")),
+  )
+}
+/**
+ * Shares a link that joins this collection, through the share sheet where
+ * there is one, or copies it.
+ */
+export class ShareSyncLink extends Command.Service<ShareSyncLink>()(
+  "sync/ShareSyncLink",
+) {
+  static readonly layer = this.toLayer(() =>
+    Effect.suspend(() => {
+      const identity = identitySetting.current()
+      const serverUrl = serverUrlOf(syncServerUrlSetting.current())
+      if (identity === "" || Option.isNone(serverUrl)) return Effect.void
+      const url = makeShareLink({
+        appUrl: window.location.href,
+        identity,
+        serverUrl: serverUrl.value,
+      })
+      return typeof navigator.share === "function"
+        ? Effect.promise(() =>
+            navigator
+              .share({ title: "Join my Cheffect recipes", url })
+              .catch(() => {}),
+          )
+        : copy(url, "Share link copied")
+    }),
+  )
+}
 
 export const SyncSettingsMessage = UiSchema.TaggedEnum({
   ToggledSyncEnabled: { checked: Schema.Boolean },

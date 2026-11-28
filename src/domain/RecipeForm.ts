@@ -16,7 +16,7 @@ import {
   RecipeId,
   Step,
   Unit,
-} from "./Recipe"
+} from "@/domain/Recipe"
 import { generateUuidBytes } from "@/lib/Id"
 
 export const IngredientFormSchema = Schema.Struct({

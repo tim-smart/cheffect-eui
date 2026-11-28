@@ -8,9 +8,13 @@ import {
   unionRecipeIds,
 } from "@/domain/GroceryItem"
 import { quantityFormatter } from "@/lib/quantity"
-import { canonicalKey, canonicalName, type IngredientAliases } from "./aliases"
-import { type IngredientAisles, learnedAisle } from "./Repo"
-import type { GroceryItemWrite } from "./runtime"
+import {
+  canonicalKey,
+  canonicalName,
+  type IngredientAliases,
+} from "@/Groceries/aliases"
+import { type IngredientAisles, learnedAisle } from "@/Groceries/Repo"
+import type { GroceryItemWrite } from "@/Groceries/runtime"
 
 // The cleanup every add gets, without AI: an item that's already on its list
 // merges into it instead of making a second line where that's safe, and an

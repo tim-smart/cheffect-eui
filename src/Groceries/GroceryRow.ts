@@ -1,18 +1,76 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Checkbox, Select } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { Check, ChevronDown, SquarePen, X } from "lucide"
-import { GroceryAisle, GroceryItem } from "@/domain/GroceryItem"
+import { writeEvent } from "@/EventLog"
+import { groceryItemCompleted } from "@/Groceries/Events"
+import { deleteGroceryItems, groceryItemEdit } from "@/Groceries/runtime"
+import { groceryWriter } from "@/Groceries/write"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import { checkboxClass, inputClass } from "@/components/ui/input"
-import {
-  EditGroceryItem,
-  RemoveGroceryItem,
-  ToggleGroceryItem,
-} from "@/queries/Groceries"
+import { GroceryAisle, GroceryItem, GroceryItemId } from "@/domain/GroceryItem"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Checkbox, Select } from "@effect/ui-kit"
+import { Html } from "@effect/ui/html"
+import { DateTime, Effect, Layer, Schema } from "effect"
+import { Check, ChevronDown, SquarePen, X } from "lucide"
 
+const vibrate = Effect.sync(() => {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(3)
+  }
+})
+const GroceryItemEdits = Schema.Struct({
+  name: Schema.String,
+  quantity: Schema.NullOr(Schema.String),
+  aisle: Schema.NullOr(GroceryAisle),
+})
+// Writes
+
+/** Checks an item off, or back on */
+export class ToggleGroceryItem extends Command.Service<ToggleGroceryItem>()(
+  "groceries/ToggleGroceryItem",
+  { args: { item: GroceryItem } },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(({ item }: { readonly item: GroceryItem }) =>
+      Effect.andThen(
+        writeEvent(groceryItemCompleted(item, !item.completed)),
+        vibrate,
+      ),
+    ),
+  )
+}
+export class RemoveGroceryItem extends Command.Service<RemoveGroceryItem>()(
+  "groceries/RemoveGroceryItem",
+  { args: { id: GroceryItemId } },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(({ id }: { readonly id: GroceryItemId }) =>
+      Effect.andThen(deleteGroceryItems([id]), vibrate),
+    ),
+  )
+}
+/** A user's own edit of an item, which teaches its aisle */
+export class EditGroceryItem extends Command.Service<EditGroceryItem>()(
+  "groceries/EditGroceryItem",
+  { args: { previous: GroceryItem, edits: GroceryItemEdits } },
+) {
+  static readonly layer = this.toLayer(
+    groceryWriter(
+      ({
+        previous,
+        edits,
+      }: {
+        readonly previous: GroceryItem
+        readonly edits: typeof GroceryItemEdits.Type
+      }) =>
+        Effect.flatMap(DateTime.now, (updatedAt) =>
+          groceryItemEdit({
+            previous,
+            item: new GroceryItem({ ...previous, ...edits, updatedAt }),
+          }),
+        ),
+    ),
+  )
+}
 const isGroceryAisle = Schema.is(GroceryAisle)
 
 // "Other" is the placeholder: picking it leaves the item without an aisle

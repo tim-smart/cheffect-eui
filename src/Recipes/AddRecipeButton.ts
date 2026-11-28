@@ -1,10 +1,3 @@
-import { Command, Component, Router, UiSchema } from "@effect/ui"
-import { Html, HtmlFiles } from "@effect/ui/html"
-import { Dialog, Menu } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Earth, Form, Image, Plus } from "lucide"
-import type { IconNode } from "lucide"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import {
@@ -16,12 +9,57 @@ import {
   dialogViewportClass,
 } from "@/components/ui/dialog"
 import { inputClass, labelClass } from "@/components/ui/input"
-import {
-  ImportRecipeFromImages,
-  ImportRecipeFromUrl,
-  IsAiEnabled,
-} from "@/queries/AddRecipe"
+import { IsAiEnabled } from "@/queries/ai/IsAiEnabled"
+import { createRecipeFromUrl, recipeFromImages } from "@/Recipes/actions"
 import { AppRoute } from "@/routes"
+import { Command, Component, Router, UiSchema } from "@effect/ui"
+import { Dialog, Menu } from "@effect/ui-kit"
+import { Html, HtmlFiles } from "@effect/ui/html"
+import { Effect, Layer, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import type { IconNode } from "lucide"
+import { Earth, Form, Image, Plus } from "lucide"
+
+const withContext = <R>() => Effect.context<R>()
+const toFileList = (files: ReadonlyArray<File>): FileList => {
+  const transfer = new DataTransfer()
+  for (const file of files) transfer.items.add(file)
+  return transfer.files
+}
+/** Queues a link for the extractor, which adds the recipe when it's read */
+export class ImportRecipeFromUrl extends Command.Service<ImportRecipeFromUrl>()(
+  "recipes/ImportRecipeFromUrl",
+  { args: { url: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      withContext<Effect.Services<ReturnType<typeof createRecipeFromUrl>>>(),
+      (context) =>
+        ({ url }) =>
+          createRecipeFromUrl(url).pipe(
+            Effect.provideContext(context),
+            Effect.ignore({ log: true }),
+          ),
+    ),
+  )
+}
+/** Reads recipes from photos with the AI; the toast reports how it went */
+export class ImportRecipeFromImages extends Command.Service<ImportRecipeFromImages>()(
+  "recipes/ImportRecipeFromImages",
+  { args: { files: Schema.Array(Schema.instanceOf(File)) } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      withContext<Effect.Services<ReturnType<typeof recipeFromImages>>>(),
+      (context) =>
+        ({ files }) =>
+          recipeFromImages(toFileList(files)).pipe(
+            Effect.provideContext(context),
+            Effect.ignore({ log: true }),
+          ),
+    ),
+  )
+}
 
 const urlHint = "Enter a web address, like https://example.com/recipe"
 const urlInvalid = "That doesn't look like a web address."

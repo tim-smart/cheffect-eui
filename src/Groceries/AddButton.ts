@@ -1,9 +1,7 @@
-import { Command, Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { Checkbox, Dialog, Menu } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Check, ChevronDown, Plus, ShoppingCart, X } from "lucide"
+import { groceryCandidates, selectedGroceryItems } from "@/Groceries/candidates"
+import { inPantryStream } from "@/Groceries/groceries"
+import { addToGroceries } from "@/Groceries/runtime"
+import { checkedIngredients } from "@/Recipes/runtime"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import {
@@ -13,13 +11,105 @@ import {
 } from "@/components/ui/dialog"
 import { checkboxClass } from "@/components/ui/input"
 import { Recipe } from "@/domain/Recipe"
-import {
-  AddRecipeIngredientsToGroceries,
-  GroceryAddLists,
-  GroceryCandidateSection,
-  LoadGroceryCandidates,
-} from "@/queries/RecipeGroceries"
+import { GroceryAddLists } from "@/queries/groceries/GroceryAddLists"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { Checkbox, Dialog, Menu } from "@effect/ui-kit"
+import { Html } from "@effect/ui/html"
+import { Effect, HashSet, Layer, Option, Schema, Stream } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Check, ChevronDown, Plus, ShoppingCart, X } from "lucide"
 
+type AddServices = Effect.Services<ReturnType<typeof addToGroceries>>
+type PantryServices = Stream.Services<typeof inPantryStream>
+const ticked = (recipe: Recipe) =>
+  checkedIngredients.get().get(recipe.idString) ?? HashSet.empty<string>()
+const currentGroups = (recipes: ReadonlyArray<Recipe>) =>
+  inPantryStream.pipe(
+    Stream.runHead,
+    Effect.map((inPantry) =>
+      groceryCandidates(recipes, {
+        inPantry: Option.getOrElse(inPantry, () => () => false),
+        ticked,
+      }),
+    ),
+    Effect.orDie,
+  )
+export const GroceryCandidateRow = Schema.Struct({
+  key: Schema.String,
+  quantity: Schema.NullOr(Schema.String),
+  name: Schema.String,
+  reason: Schema.NullOr(Schema.Literals(["pantry", "ticked"])),
+})
+export type GroceryCandidateRow = typeof GroceryCandidateRow.Type
+export const GroceryCandidateSection = Schema.Struct({
+  key: Schema.String,
+  title: Schema.String,
+  candidates: Schema.Array(GroceryCandidateRow),
+})
+export type GroceryCandidateSection = typeof GroceryCandidateSection.Type
+/** What the recipes would add, worked out with the pantry and the ticked
+ * ingredients as they are now */
+export class LoadGroceryCandidates extends Command.Service<LoadGroceryCandidates>()(
+  "groceries/LoadGroceryCandidates",
+  {
+    args: { recipes: Schema.Array(Recipe) },
+    success: Schema.Array(GroceryCandidateSection),
+  },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<PantryServices>(),
+      (context) =>
+        ({ recipes }) =>
+          currentGroups(recipes).pipe(
+            Effect.map((groups) =>
+              groups.map((group) => ({
+                key: group.key,
+                title: group.recipe.title,
+                candidates: group.candidates.map(
+                  ({ key, ingredient, reason }) => ({
+                    key,
+                    quantity: ingredient.quantityWithUnit,
+                    name: ingredient.name,
+                    reason,
+                  }),
+                ),
+              })),
+            ),
+            Effect.provideContext(context),
+          ),
+    ),
+  )
+}
+/** Adds the picked ingredients to `list`, merged into what's there, then
+ * waits three seconds so the button can show it worked */
+export class AddRecipeIngredientsToGroceries extends Command.Service<AddRecipeIngredientsToGroceries>()(
+  "groceries/AddRecipeIngredientsToGroceries",
+  {
+    args: {
+      recipes: Schema.Array(Recipe),
+      keys: Schema.Array(Schema.String),
+      list: Schema.NullOr(Schema.String),
+    },
+  },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<PantryServices | AddServices>(),
+      (context) =>
+        ({ recipes, keys, list }) =>
+          currentGroups(recipes).pipe(
+            Effect.flatMap((groups) =>
+              addToGroceries(selectedGroceryItems(groups, new Set(keys), list)),
+            ),
+            Effect.ignore({ log: true }),
+            // The button shows its tick until this returns
+            Effect.andThen(Effect.sleep("3 seconds")),
+            Effect.provideContext(context),
+          ),
+    ),
+  )
+}
 const listLabel = (list: string | null) => list ?? "Grocery list"
 
 // The menu's values are strings, so the default list goes by ""

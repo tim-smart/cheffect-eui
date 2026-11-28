@@ -1,7 +1,33 @@
-import { Component, Head, UiSchema, type View } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { writeEvent, writeEvents } from "@/EventLog"
+import { AddToGroceriesButton } from "@/Groceries/AddButton"
+import {
+  MealPlanDatePicker,
+  MealPlanDatePickerTarget,
+} from "@/MealPlan/DatePicker"
+import {
+  MealPlanDayNoteEvent,
+  MealPlanEntryEvent,
+  mealPlanDayNoteUpdate,
+} from "@/MealPlan/Events"
+import { MealPlanRepo, latestNoteByDay } from "@/MealPlan/Repo"
+import { currentWeek, viewedWeek } from "@/MealPlan/mealPlan"
+import { SelectRecipeDrawer } from "@/Recipes/Drawer"
+import { RecipeThumbnail, recipeSummary } from "@/Recipes/List"
+import { DayNote, dayNoteFieldClass } from "@/components/DayNote"
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import { MealPlanDayNote } from "@/domain/MealPlanDayNote"
+import { MealPlanEntry, MealPlanEntryId } from "@/domain/MealPlanEntry"
+import { Recipe, RecipeId } from "@/domain/Recipe"
+import { generateUuidBytes } from "@/lib/Id"
+import { cn } from "@/lib/utils"
+import type { MealPlanWeekValue } from "@/queries/mealPlan/MealPlanWeek"
+import { MealPlanWeek } from "@/queries/mealPlan/MealPlanWeek"
+import { recipeHref } from "@/routes"
+import { Command, Component, Head, UiSchema, type View } from "@effect/ui"
 import { Menu } from "@effect/ui-kit"
-import { DateTime, Layer, Schema } from "effect"
+import { Html } from "@effect/ui/html"
+import { DateTime, Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import {
   Calendar,
@@ -14,31 +40,145 @@ import {
   Plus,
   Trash,
 } from "lucide"
-import { DayNote, dayNoteFieldClass } from "@/components/DayNote"
-import { Icon } from "@/components/Icon"
-import { AddToGroceriesButton } from "@/Groceries/AddButton"
-import { buttonClass } from "@/components/ui/button"
-import type { MealPlanDayNote } from "@/domain/MealPlanDayNote"
-import type { MealPlanEntry } from "@/domain/MealPlanEntry"
-import { Recipe } from "@/domain/Recipe"
-import { cn } from "@/lib/utils"
-import {
-  MealPlanDatePicker,
-  MealPlanDatePickerTarget,
-} from "@/MealPlan/DatePicker"
-import { latestNoteByDay } from "@/MealPlan/Repo"
-import {
-  AddMealPlanEntry,
-  ClearMealPlanWeek,
-  MealPlanWeek,
-  type MealPlanWeekValue,
-  RemoveMealPlanEntry,
-  SaveMealPlanDayNote,
-  ShowMealPlanWeek,
-} from "@/queries/MealPlan"
-import { SelectRecipeDrawer } from "@/Recipes/Drawer"
-import { RecipeThumbnail, recipeSummary } from "@/Recipes/List"
-import { recipeHref } from "@/routes"
+
+// Writes
+//
+// A write that fails is logged, as the reference app did, and the plan shows
+// what was written.
+
+type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
+const writer = <Args, R extends WriteServices | MealPlanRepo>(
+  body: (args: Args) => Effect.Effect<void, unknown, R>,
+) =>
+  Effect.map(
+    Effect.context<R>(),
+    (context) => (args: Args) =>
+      body(args).pipe(
+        Effect.catchCause(Effect.logWarning),
+        Effect.provideContext(context),
+      ),
+  )
+const confirm = (message: string) =>
+  Effect.sync(() => typeof window !== "undefined" && window.confirm(message))
+/** Moves the meal plan a week back or forward, or to this week */
+export class ShowMealPlanWeek extends Command.Service<ShowMealPlanWeek>()(
+  "mealPlan/ShowMealPlanWeek",
+  { args: { week: Schema.Literals(["previous", "next", "current"]) } },
+) {
+  static readonly layer = this.toLayer(({ week }) =>
+    Effect.sync(() => {
+      switch (week) {
+        case "previous":
+          return viewedWeek.update(DateTime.subtract({ weeks: 1 }))
+        case "next":
+          return viewedWeek.update(DateTime.add({ weeks: 1 }))
+        case "current":
+          return viewedWeek.set(currentWeek())
+      }
+    }),
+  )
+}
+export class AddMealPlanEntry extends Command.Service<AddMealPlanEntry>()(
+  "mealPlan/AddMealPlanEntry",
+  { args: { day: Schema.DateTimeUtc, recipeId: RecipeId } },
+) {
+  static readonly layer = this.toLayer(
+    writer(
+      ({
+        day,
+        recipeId,
+      }: {
+        readonly day: DateTime.Utc
+        readonly recipeId: RecipeId
+      }) =>
+        writeEvent(
+          MealPlanEntryEvent.set({
+            id: MealPlanEntryId.make(generateUuidBytes()),
+            day,
+            recipeId,
+          }),
+        ),
+    ),
+  )
+}
+export class RemoveMealPlanEntry extends Command.Service<RemoveMealPlanEntry>()(
+  "mealPlan/RemoveMealPlanEntry",
+  { args: { id: MealPlanEntryId } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ id }: { readonly id: MealPlanEntryId }) =>
+      writeEvent(MealPlanEntryEvent.remove({ id })),
+    ),
+  )
+}
+/** Asks, then removes every meal and note of the week from `startDay` */
+export class ClearMealPlanWeek extends Command.Service<ClearMealPlanWeek>()(
+  "mealPlan/ClearMealPlanWeek",
+  { args: { startDay: Schema.DateTimeUtc } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ startDay }: { readonly startDay: DateTime.Utc }) =>
+      Effect.gen(function* () {
+        if (!(yield* confirm("Are you sure you want to clear this week?"))) {
+          return
+        }
+        const week = yield* MealPlanRepo.use((repo) => repo.week(startDay))
+        yield* writeEvents([
+          ...week.entries.map((entry) =>
+            MealPlanEntryEvent.remove({ id: entry.id }),
+          ),
+          ...week.notes.map((note) =>
+            MealPlanDayNoteEvent.remove({ id: note.id }),
+          ),
+        ])
+      }),
+    ),
+  )
+}
+/**
+ * Writes a day's note as typed: an empty one removes the day's note, and one
+ * that hasn't changed writes nothing
+ */
+export class SaveMealPlanDayNote extends Command.Service<SaveMealPlanDayNote>()(
+  "mealPlan/SaveMealPlanDayNote",
+  { args: { day: Schema.DateTimeUtc, note: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    writer(
+      ({ day, note }: { readonly day: DateTime.Utc; readonly note: string }) =>
+        Effect.gen(function* () {
+          const trimmed = note.trim()
+          const existing = latestNoteByDay(
+            yield* MealPlanRepo.use((repo) => repo.notes),
+          ).get(DateTime.formatIsoDate(day))
+          if (trimmed.length === 0) {
+            if (existing) {
+              yield* writeEvent(
+                MealPlanDayNoteEvent.remove({ id: existing.id }),
+              )
+            }
+            return
+          }
+          if (existing) {
+            if (existing.note === trimmed) return
+            yield* writeEvent(
+              mealPlanDayNoteUpdate({
+                ...existing,
+                note: trimmed,
+                updatedAt: yield* DateTime.now,
+              }),
+            )
+            return
+          }
+          yield* writeEvent(
+            MealPlanDayNoteEvent.set(
+              MealPlanDayNote.fromForm({ day, note: trimmed }),
+            ),
+          )
+        }),
+    ),
+  )
+}
 
 const dayNames = [
   "Sunday",

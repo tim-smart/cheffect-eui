@@ -3,10 +3,44 @@
  * days by their grip, a day adds a meal from the recipe drawer, and the
  * header adds the whole menu to the meal plan.
  */
-import { Command, Component, Head, Router, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
+import { writeEvent } from "@/EventLog"
+import {
+  MenuDayNoteEvent,
+  MenuEntryEvent,
+  MenuEvent,
+  menuDayNoteUpdate,
+  menuEntryDay,
+} from "@/Menus/Events"
+import { MenuRepo } from "@/Menus/Repo"
+import { setMenuDays } from "@/Menus/menus"
+import { Menu, MenuId } from "@/domain/Menu"
+import { MenuDayNote } from "@/domain/MenuDayNote"
+import { MenuEntry, MenuEntryId } from "@/domain/MenuEntry"
+import { Recipe, RecipeId } from "@/domain/Recipe"
+import { uuidString } from "@/lib/Id"
+import { navigate } from "@/lib/navigation"
+import type { MenuDetailValue } from "@/queries/menus/MenuById"
+import { MenuById } from "@/queries/menus/MenuById"
+import { AppRoute } from "@/routes"
+import { Command } from "@effect/ui"
+import { DateTime, Effect, Option, Schema } from "effect"
+
+import {
+  MealPlanDatePicker,
+  MealPlanDatePickerTarget,
+} from "@/MealPlan/DatePicker"
+import { SelectRecipeDrawer } from "@/Recipes/Drawer"
+import { RecipeThumbnail, recipeSummary } from "@/Recipes/List"
+import { DayNote, dayNoteFieldClass } from "@/components/DayNote"
+import { Icon } from "@/components/Icon"
+import { buttonClass } from "@/components/ui/button"
+import { inputClass } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
+import { recipeHref } from "@/routes"
+import { Component, Head, Router, UiSchema } from "@effect/ui"
 import { Menu as DropdownMenu } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
+import { Html } from "@effect/ui/html"
+import { Layer } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import {
   ArrowLeft,
@@ -19,32 +53,164 @@ import {
   Trash,
   X,
 } from "lucide"
-import { DayNote, dayNoteFieldClass } from "@/components/DayNote"
-import { Icon } from "@/components/Icon"
-import { buttonClass } from "@/components/ui/button"
-import { inputClass } from "@/components/ui/input"
-import type { Menu } from "@/domain/Menu"
-import type { MenuDayNote } from "@/domain/MenuDayNote"
-import type { MenuEntry } from "@/domain/MenuEntry"
-import { Recipe } from "@/domain/Recipe"
-import { cn } from "@/lib/utils"
-import {
-  MealPlanDatePicker,
-  MealPlanDatePickerTarget,
-} from "@/MealPlan/DatePicker"
-import {
-  AddMenuEntry,
-  MenuById,
-  type MenuDetailValue,
-  MoveMenuEntry,
-  RemoveMenu,
-  RemoveMenuEntry,
-  SaveMenuDayNote,
-  SetMenuDays,
-} from "@/queries/Menus"
-import { SelectRecipeDrawer } from "@/Recipes/Drawer"
-import { RecipeThumbnail, recipeSummary } from "@/Recipes/List"
-import { recipeHref } from "@/routes"
+
+// Writes
+//
+// A write that fails is logged, as the reference app did, and the menu shows
+// what was written.
+
+type WriteServices = Effect.Services<ReturnType<typeof writeEvent>>
+const writer = <Args, R extends WriteServices | MenuRepo>(
+  body: (args: Args) => Effect.Effect<void, unknown, R>,
+) =>
+  Effect.map(
+    Effect.context<R>(),
+    (context) => (args: Args) =>
+      body(args).pipe(
+        Effect.catchCause(Effect.logWarning),
+        Effect.provideContext(context),
+      ),
+  )
+const confirm = (message: string) =>
+  Effect.sync(() => typeof window !== "undefined" && window.confirm(message))
+/**
+ * Asks, then removes a menu. From the menu's own page, `leave` goes back to
+ * the list first.
+ */
+export class RemoveMenu extends Command.Service<RemoveMenu>()(
+  "menus/RemoveMenu",
+  { args: { id: MenuId, leave: Schema.Boolean } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ id, leave }: { readonly id: MenuId; readonly leave: boolean }) =>
+      Effect.gen(function* () {
+        if (!(yield* confirm("Are you sure you want to remove this menu?"))) {
+          return
+        }
+        // Written before leaving, as leaving the page stops its Commands
+        yield* writeEvent(MenuEvent.remove({ id }))
+        if (leave) navigate(AppRoute.print(AppRoute.Menus()))
+      }),
+    ),
+  )
+}
+/** Changes how many days a menu has; fewer drops the days past the end */
+export class SetMenuDays extends Command.Service<SetMenuDays>()(
+  "menus/SetMenuDays",
+  { args: { menu: Menu, days: Schema.Finite } },
+) {
+  static readonly layer = this.toLayer(
+    writer(({ menu, days }: { readonly menu: Menu; readonly days: number }) =>
+      setMenuDays(menu, days),
+    ),
+  )
+}
+export class AddMenuEntry extends Command.Service<AddMenuEntry>()(
+  "menus/AddMenuEntry",
+  { args: { menuId: MenuId, recipeId: RecipeId, day: Schema.Finite } },
+) {
+  static readonly layer = this.toLayer(
+    writer(
+      (entry: {
+        readonly menuId: MenuId
+        readonly recipeId: RecipeId
+        readonly day: number
+      }) => writeEvent(MenuEntryEvent.set(MenuEntry.fromForm(entry))),
+    ),
+  )
+}
+export class RemoveMenuEntry extends Command.Service<RemoveMenuEntry>()(
+  "menus/RemoveMenuEntry",
+  { args: { id: MenuEntryId, menuId: MenuId } },
+) {
+  static readonly layer = this.toLayer(
+    writer((key: { readonly id: MenuEntryId; readonly menuId: MenuId }) =>
+      writeEvent(MenuEntryEvent.remove(key)),
+    ),
+  )
+}
+/** Moves an entry to another day of its menu */
+export class MoveMenuEntry extends Command.Service<MoveMenuEntry>()(
+  "menus/MoveMenuEntry",
+  { args: { id: MenuEntryId, menuId: MenuId, day: Schema.Finite } },
+) {
+  static readonly layer = this.toLayer(
+    writer(
+      ({
+        id,
+        menuId,
+        day,
+      }: {
+        readonly id: MenuEntryId
+        readonly menuId: MenuId
+        readonly day: number
+      }) =>
+        Effect.gen(function* () {
+          yield* writeEvent(
+            menuEntryDay({ id, menuId }, day, yield* DateTime.now),
+          )
+          if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+            navigator.vibrate(3)
+          }
+        }),
+    ),
+  )
+}
+/**
+ * Writes a menu day's note as typed: an empty one removes the day's note,
+ * and one that hasn't changed writes nothing
+ */
+export class SaveMenuDayNote extends Command.Service<SaveMenuDayNote>()(
+  "menus/SaveMenuDayNote",
+  { args: { menuId: MenuId, day: Schema.Finite, note: Schema.String } },
+) {
+  static readonly layer = this.toLayer(
+    writer(
+      ({
+        menuId,
+        day,
+        note,
+      }: {
+        readonly menuId: MenuId
+        readonly day: number
+        readonly note: string
+      }) =>
+        Effect.gen(function* () {
+          const trimmed = note.trim()
+          const detail = yield* MenuRepo.use((repo) =>
+            repo.byId(uuidString(menuId)),
+          )
+          const existing = Option.flatMapNullishOr(detail, ({ notes }) =>
+            notes.find((note) => note.day === day),
+          ).pipe(Option.getOrUndefined)
+          if (trimmed.length === 0) {
+            if (existing) {
+              yield* writeEvent(
+                MenuDayNoteEvent.remove({ id: existing.id, menuId }),
+              )
+            }
+            return
+          }
+          if (existing) {
+            if (existing.note === trimmed) return
+            yield* writeEvent(
+              menuDayNoteUpdate(menuId, {
+                ...existing,
+                note: trimmed,
+                updatedAt: yield* DateTime.now,
+              }),
+            )
+            return
+          }
+          yield* writeEvent(
+            MenuDayNoteEvent.set(
+              MenuDayNote.fromForm({ menuId, day, note: trimmed }),
+            ),
+          )
+        }),
+    ),
+  )
+}
 
 export const MenuPageMessage = UiSchema.TaggedEnum({
   ClickedBack: {},

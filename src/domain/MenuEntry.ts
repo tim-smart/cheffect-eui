@@ -7,9 +7,9 @@ import {
   UuidFromString,
   uuidString,
 } from "@/lib/Id"
-import { MenuId } from "./Menu"
-import { Recipe, RecipeId } from "./Recipe"
-import { UnknownToXml } from "./Xml"
+import { MenuId } from "@/domain/Menu"
+import { Recipe, RecipeId } from "@/domain/Recipe"
+import { UnknownToXml } from "@/domain/Xml"
 
 export const MenuEntryId = UuidBytes("MenuEntryId")
 export type MenuEntryId = typeof MenuEntryId.Type

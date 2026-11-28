@@ -9,7 +9,7 @@ import { PromptJson } from "@/domain/AiChatTurn"
 import { AiMemoryEntry } from "@/domain/AiMemoryEntry"
 import { uuidString } from "@/lib/Id"
 import { makeSnapshot } from "@/lib/Snapshot"
-import type { AiChatTurnRow, AiMemoryEntryRow } from "./Table"
+import type { AiChatTurnRow, AiMemoryEntryRow } from "@/AiChat/Table"
 
 // Reads
 //

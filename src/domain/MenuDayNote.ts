@@ -7,7 +7,7 @@ import {
   UuidFromString,
   uuidString,
 } from "@/lib/Id"
-import { MenuId } from "./Menu"
+import { MenuId } from "@/domain/Menu"
 
 export const MenuDayNoteId = UuidBytes("MenuDayNoteId")
 export type MenuDayNoteId = typeof MenuDayNoteId.Type

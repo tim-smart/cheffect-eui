@@ -2,7 +2,7 @@ import * as Effect from "effect/Effect"
 import * as EventRow from "effect/eventlog/EventRow"
 import type * as Schema from "effect/Schema"
 import type { QueryBuilder, RowOf, TableName } from "@/IndexedDb"
-import { TableChanges } from "./TableChanges"
+import { TableChanges } from "@/lib/TableChanges"
 
 // The `EventRow.handler` for a row kept as one record of one table. `set`
 // replaces the record, `patch` writes its fields only when it exists, and

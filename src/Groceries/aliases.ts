@@ -1,5 +1,5 @@
 import { normalizeIngredientName } from "@/domain/GroceryItem"
-import type { IngredientAliasRow } from "./Table"
+import type { IngredientAliasRow } from "@/Groceries/Table"
 
 // Reads of the ingredient aliases, as pure functions over the table rows.
 // Every client read them a release before any client wrote them.

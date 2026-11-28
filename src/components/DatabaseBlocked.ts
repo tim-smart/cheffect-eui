@@ -1,9 +1,8 @@
+import { DatabaseBlockedState } from "@/queries/database/DatabaseBlockedState"
 import { Component } from "@effect/ui"
 import { Html } from "@effect/ui/html"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
-import { DatabaseBlockedState } from "@/queries/Database"
-
 // Shown while another Cheffect tab holds the database open on an older
 // version, which blocks this tab's upgrade. Clears itself once the other tabs
 // close and the upgrade goes through.

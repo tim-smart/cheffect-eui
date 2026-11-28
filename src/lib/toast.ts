@@ -13,7 +13,7 @@
 import * as Effect from "effect/Effect"
 import * as Queue from "effect/Queue"
 import * as Stream from "effect/Stream"
-import * as Cell from "./Cell"
+import * as Cell from "@/lib/Cell"
 
 export type ToastKind = "default" | "success" | "error" | "loading"
 

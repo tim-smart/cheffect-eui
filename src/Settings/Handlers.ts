@@ -4,7 +4,7 @@ import * as EventLog from "effect/eventlog/EventLog"
 import * as EventRow from "effect/eventlog/EventRow"
 import { QueryBuilder } from "@/IndexedDb"
 import { tableRowHandler } from "@/lib/rowHandler"
-import { SettingEvent, SettingsEvents } from "./Events"
+import { SettingEvent, SettingsEvents } from "@/Settings/Events"
 
 // The handlers live here rather than in `src/Settings.ts`, which imports
 // `src/EventLog.ts` and so can't be imported by it.

@@ -9,7 +9,12 @@ import * as Cell from "@/lib/Cell"
 import { generateUuidBytes } from "@/lib/Id"
 import { menuByIdStream } from "@/Menus/menus"
 import { recipesStream } from "@/Recipes/runtime"
-import { latestNoteByDay, MealPlanRepo, weekEntries, weekNotes } from "./Repo"
+import {
+  latestNoteByDay,
+  MealPlanRepo,
+  weekEntries,
+  weekNotes,
+} from "@/MealPlan/Repo"
 import {
   MealPlanEntryEvent,
   MealPlanDayNoteEvent,

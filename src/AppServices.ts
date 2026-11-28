@@ -6,16 +6,16 @@
  */
 import * as BrowserKeyValueStore from "@effect/platform-browser/BrowserKeyValueStore"
 import { ConfigProvider, Layer, Logger } from "effect"
-import { AiChatSession } from "./AiChat/AiChatService"
-import { AiChatRepo } from "./AiChat/Repo"
-import { EventLogServices, SyncRemote } from "./EventLog"
-import { GroceryRepo } from "./Groceries/Repo"
-import { MealPlanRepo } from "./MealPlan/Repo"
-import { MenuRepo } from "./Menus/Repo"
-import { RecipeExtractJobRepo } from "./RecipeExtractJobs/Repo"
-import { RecipeRepo } from "./Recipes/Repo"
-import { SettingsRepo } from "./Settings/Repo"
-import { TimerRepo } from "./Timers/Repo"
+import { AiChatSession } from "@/AiChat/AiChatService"
+import { AiChatRepo } from "@/AiChat/Repo"
+import { EventLogServices, SyncRemote } from "@/EventLog"
+import { GroceryRepo } from "@/Groceries/Repo"
+import { MealPlanRepo } from "@/MealPlan/Repo"
+import { MenuRepo } from "@/Menus/Repo"
+import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
+import { RecipeRepo } from "@/Recipes/Repo"
+import { SettingsRepo } from "@/Settings/Repo"
+import { TimerRepo } from "@/Timers/Repo"
 
 // The meal plan and menus join the recipes, so they share its repo.
 const Repos = Layer.mergeAll(

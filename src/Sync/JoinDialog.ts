@@ -1,9 +1,4 @@
-import { Component, UiSchema } from "@effect/ui"
-import { Html } from "@effect/ui/html"
-import { AlertDialog } from "@effect/ui-kit"
-import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
-import { Download } from "lucide"
+import type { AppServices } from "@/AppServices"
 import { Icon } from "@/components/Icon"
 import { buttonClass } from "@/components/ui/button"
 import {
@@ -15,13 +10,55 @@ import {
   dialogTitleClass,
   dialogViewportClass,
 } from "@/components/ui/dialog"
-import { ExportAllData } from "@/queries/Settings"
-import {
-  ExportAdvised,
-  JoinCollection,
-  JoinTarget,
-  SyncSettings,
-} from "@/queries/Sync"
+import { ExportAdvised } from "@/queries/sync/ExportAdvised"
+import { SyncSettings } from "@/queries/sync/GetSyncSettings"
+import { exportAllData } from "@/Settings"
+import { JoinTarget } from "@/Sync/joinTarget"
+import { joinCollection } from "@/Sync/sync"
+import { Command, Component, UiSchema } from "@effect/ui"
+import { AlertDialog } from "@effect/ui-kit"
+import { Html } from "@effect/ui/html"
+import { Effect, Layer, Redacted, Schema } from "effect"
+import { AsyncResult } from "effect/reactivity"
+import { Download } from "lucide"
+
+/**
+ * Replaces everything on this device with the collection, then reloads into
+ * it. It never completes: the page reloads, even when joining fails part way.
+ */
+export class JoinCollection extends Command.Service<JoinCollection>()(
+  "sync/JoinCollection",
+  { args: { target: JoinTarget } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<AppServices>(),
+      (context) =>
+        ({ target }) =>
+          joinCollection({
+            identity: Redacted.value(target.identity),
+            serverUrl: target.serverUrl ?? undefined,
+          }).pipe(Effect.provideContext(context)),
+    ),
+  )
+}
+
+/** Shares a file with everything on this device, where files can be shared */
+export class ExportAllData extends Command.Service<ExportAllData>()(
+  "settings/ExportAllData",
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Effect.context<AppServices>(),
+      (context) => () =>
+        exportAllData.pipe(
+          Effect.tapCause(Effect.logWarning),
+          Effect.ignore,
+          Effect.provideContext(context),
+        ),
+    ),
+  )
+}
 
 export const JoinDialogMessage = UiSchema.TaggedEnum({
   RequestedCloseDialog: {},

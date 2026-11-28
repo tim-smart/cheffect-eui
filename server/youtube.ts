@@ -5,7 +5,7 @@ import {
   isYouTubeVideoId,
   youTubeWatchUrl,
   type YouTubePage,
-} from "../src/Recipes/youtube.js"
+} from "@/Recipes/youtube"
 import { fetchPage, type FetchResponse } from "./fetchGuard.js"
 import { fetchYouTubeTranscript } from "./youtubeTranscript.js"
 

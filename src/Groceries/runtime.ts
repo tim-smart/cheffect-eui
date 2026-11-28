@@ -14,9 +14,9 @@ import {
   groceryItemChange,
   IngredientAisleEvent,
   IngredientAliasEvent,
-} from "./Events"
-import { GroceryRepo, learnedAisle } from "./Repo"
-import { planGroceryAdds } from "./tidy"
+} from "@/Groceries/Events"
+import { GroceryRepo, learnedAisle } from "@/Groceries/Repo"
+import { planGroceryAdds } from "@/Groceries/tidy"
 
 // Writes
 //

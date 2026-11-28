@@ -3,25 +3,26 @@ import { Html, HtmlHead } from "@effect/ui/html"
 import { Schema } from "effect"
 import { BookOpen, Calendar, ChefHat, Settings, ShoppingCart } from "lucide"
 import type { IconNode } from "lucide"
-import { Icon } from "./components/Icon"
-import { Toaster } from "./components/Toaster"
-import { buttonClass } from "./components/ui/button"
-import { NotFoundPage } from "./pages/NotFoundPage"
-import { AiChat } from "./AiChat"
-import { DatabaseBlocked } from "./components/DatabaseBlocked"
-import { GroceriesPage } from "./pages/GroceriesPage"
-import { ImportPage } from "./pages/ImportPage"
-import { MenuPage } from "./pages/MenuPage"
-import { MenusPage } from "./pages/MenusPage"
-import { PlanPage } from "./pages/PlanPage"
-import { RecipeFormPage } from "./pages/RecipeFormPage"
-import { RecipePage } from "./pages/RecipePage"
-import { RecipesPage } from "./pages/RecipesPage"
-import { AddRecipeButton } from "./Recipes/AddRecipeButton"
-import { SettingsPage } from "./pages/SettingsPage"
-import { QuickSearch } from "./QuickSearch"
-import { JoinLinkPrompt } from "./Sync/JoinLinkPrompt"
-import { AppRoute } from "./routes"
+import { Icon } from "@/components/Icon"
+import { Toaster } from "@/components/Toaster"
+import { buttonClass } from "@/components/ui/button"
+import { NotFoundPage } from "@/pages/NotFoundPage"
+import { AiChat } from "@/AiChat"
+import { DatabaseBlocked } from "@/components/DatabaseBlocked"
+import { GroceriesPage } from "@/pages/GroceriesPage"
+import { ImportPage } from "@/pages/ImportPage"
+import { MenuPage } from "@/pages/MenuPage"
+import { MenusPage } from "@/pages/MenusPage"
+import { PlanPage } from "@/pages/PlanPage"
+import { AddRecipePage } from "@/pages/add/AddRecipePage"
+import { EditRecipePage } from "@/pages/edit/EditRecipePage"
+import { RecipePage } from "@/pages/RecipePage"
+import { RecipesPage } from "@/pages/RecipesPage"
+import { AddRecipeButton } from "@/Recipes/AddRecipeButton"
+import { SettingsPage } from "@/pages/SettingsPage"
+import { QuickSearch } from "@/QuickSearch"
+import { JoinLinkPrompt } from "@/Sync/JoinLinkPrompt"
+import { AppRoute } from "@/routes"
 
 type Tab = "Recipes" | "Groceries" | "Plan" | "Menus"
 
@@ -179,10 +180,9 @@ export const App = Html.component({
                 RecipesPage(h, { key: "recipes", props: { route } }),
               Recipe: ({ params }) =>
                 RecipePage(h, { key: "recipe", props: { id: params.id } }),
-              AddRecipe: () =>
-                RecipeFormPage(h, { key: "add", props: { id: undefined } }),
+              AddRecipe: () => AddRecipePage(h, { key: "add" }),
               EditRecipe: ({ params }) =>
-                RecipeFormPage(h, { key: "edit", props: { id: params.id } }),
+                EditRecipePage(h, { key: params.id, props: { id: params.id } }),
               Import: (route) =>
                 ImportPage(h, { key: "import", props: { route } }),
               Groceries: () => GroceriesPage(h, { key: "groceries" }),

@@ -1,14 +1,14 @@
 // First, so a share link leaves the address bar before the router reads it.
-import "./Sync/sync"
+import "@/Sync/sync"
 import "./index.css"
 import { Router } from "@effect/ui"
 import { BrowserHost, BrowserRouter } from "@effect/ui/html"
 import { Effect, Layer, Stream } from "effect"
-import { App } from "./App"
-import { AppLifetime } from "./AppLifetime"
-import { AppServices } from "./AppServices"
-import { location, setNavigator } from "./lib/navigation"
-import { AppRoute } from "./routes"
+import { App } from "@/App"
+import { AppLifetime } from "@/AppLifetime"
+import { AppServices } from "@/AppServices"
+import { location, setNavigator } from "@/lib/navigation"
+import { AppRoute } from "@/routes"
 
 // Modules outside the component tree, such as a toast's "View" button or the
 // AI assistant, navigate and read the location through `lib/navigation`.
