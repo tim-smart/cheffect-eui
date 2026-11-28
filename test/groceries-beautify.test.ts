@@ -3,13 +3,10 @@ import * as assert from "node:assert/strict"
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import * as Atom from "effect/reactivity/Atom"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
-import { EventLogClient, eventLogAtom, writeEvent } from "@/EventLog"
-import { beautifyGroceriesAtom } from "@/Groceries/atoms"
-import { groceryCurrentListAtom } from "@/Groceries/currentList"
+import { EventLogClient, writeEvent } from "@/EventLog"
+import { beautifyGroceries } from "@/Groceries/groceries"
 import { GroceryRepo } from "@/Groceries/Repo"
-import { addGroceryItems, groceriesRuntime } from "@/Groceries/runtime"
+import { addGroceryItems } from "@/Groceries/runtime"
 import {
   GroceryItem,
   GroceryItemId,
@@ -18,6 +15,7 @@ import {
 import { RecipeId } from "@/domain/Recipe"
 import { generateUuidBytes } from "@/lib/Id"
 import { SettingEvent } from "@/Settings/Events"
+import { SettingsRepo } from "@/Settings/Repo"
 import { layerCheffect } from "./harness/cheffect"
 
 const item = (name: string, fields: Partial<GroceryItem> = {}) =>
@@ -80,67 +78,51 @@ test("AI beautify keeps recipe items whose renamed or merged names are in the pa
       ],
     }),
   )
-  const registry = AtomRegistry.make({
-    initialValues: [
-      [
-        eventLogAtom.layer,
-        EventLogClient.layer.pipe(Layer.provideMerge(layerCheffect)),
-      ],
-      [groceryCurrentListAtom, null],
-    ],
-  })
-  registry.mount(eventLogAtom)
-  registry.mount(groceryCurrentListAtom)
-  try {
-    await Effect.gen(function* () {
-      const context = yield* Atom.getResult(groceriesRuntime)
-      yield* Effect.gen(function* () {
-        const repo = yield* GroceryRepo
-        yield* writeEvent(
-          SettingEvent.set({
-            id: "openAiApiKey",
-            value: JSON.stringify({ _tag: "Some", value: "test-api-key" }),
-          }),
-        )
-        yield* addGroceryItems(pantry)
-        const previousPantry = yield* repo.list(PANTRY_GROCERY_LIST_NAME)
-        yield* addGroceryItems([garlic, cloves, salt])
-        registry.set(beautifyGroceriesAtom, undefined)
-        yield* Atom.getResult(beautifyGroceriesAtom, { suspendOnWaiting: true })
-
-        assert.deepEqual(
-          (yield* repo.list(null)).map((item) => ({
-            id: item.idString,
-            name: item.name,
-            quantity: item.quantity,
-            recipeIds: item.recipeIds,
-          })),
-          [
-            {
-              id: garlic.idString,
-              name: "Garlic",
-              quantity: "3",
-              recipeIds: [recipe],
-            },
-            {
-              id: salt.idString,
-              name: "salt",
-              quantity: "1 tsp",
-              recipeIds: [recipe],
-            },
-          ],
-        )
-        assert.deepEqual(
-          yield* repo.list(PANTRY_GROCERY_LIST_NAME),
-          previousPantry,
-        )
-      }).pipe(Effect.provideContext(context))
-    }).pipe(
-      Effect.timeout("10 seconds"),
-      Effect.provideService(AtomRegistry.AtomRegistry, registry),
-      Effect.runPromise,
+  await Effect.gen(function* () {
+    const repo = yield* GroceryRepo
+    yield* writeEvent(
+      SettingEvent.set({
+        id: "openAiApiKey",
+        value: JSON.stringify({ _tag: "Some", value: "test-api-key" }),
+      }),
     )
-  } finally {
-    registry.dispose()
-  }
+    yield* addGroceryItems(pantry)
+    const previousPantry = yield* repo.list(PANTRY_GROCERY_LIST_NAME)
+    yield* addGroceryItems([garlic, cloves, salt])
+    yield* beautifyGroceries()
+
+    assert.deepEqual(
+      (yield* repo.list(null)).map((item) => ({
+        id: item.idString,
+        name: item.name,
+        quantity: item.quantity,
+        recipeIds: item.recipeIds,
+      })),
+      [
+        {
+          id: garlic.idString,
+          name: "Garlic",
+          quantity: "3",
+          recipeIds: [recipe],
+        },
+        {
+          id: salt.idString,
+          name: "salt",
+          quantity: "1 tsp",
+          recipeIds: [recipe],
+        },
+      ],
+    )
+    assert.deepEqual(yield* repo.list(PANTRY_GROCERY_LIST_NAME), previousPantry)
+  }).pipe(
+    Effect.timeout("10 seconds"),
+    Effect.provide(
+      Layer.mergeAll(
+        GroceryRepo.layer,
+        SettingsRepo.layer,
+        EventLogClient.layer,
+      ).pipe(Layer.provideMerge(layerCheffect)),
+    ),
+    Effect.runPromise,
+  )
 })

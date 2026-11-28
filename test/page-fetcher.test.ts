@@ -7,19 +7,14 @@ import * as Option from "effect/Option"
 import * as FetchHttpClient from "effect/http/FetchHttpClient"
 import * as TestClock from "effect/testing/TestClock"
 import * as Layer from "effect/Layer"
-import * as LanguageModel from "effect/ai/LanguageModel"
-import * as Atom from "effect/reactivity/Atom"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
+import * as Stream from "effect/Stream"
 import {
-  syncEnabledAtom,
-  syncServerImportsAtom,
-  syncServerUrlAtom,
+  syncEnabledSetting,
+  syncServerImportsSetting,
+  syncServerUrlSetting,
 } from "@/EventLog"
-import {
-  AiHelpers,
-  aiHelpersLayer,
-  openAiClientLayer,
-} from "@/services/AiHelpers"
+import { SettingsRepo } from "@/Settings/Repo"
+import { AiHelpers, aiHelpersLayer } from "@/services/AiHelpers"
 import { ImportServerError, PageFetcher } from "@/services/PageFetcher"
 
 // A recipe page is fetched directly first, once, and through the build's
@@ -145,59 +140,54 @@ test("static YouTube imports go straight to the HTML endpoint and do not retry b
 const video = "https://www.youtube.com/watch?v=abcdefghijk"
 const home = "https://home.example.test/cheffect"
 
-// The checkbox changes while another runtime holds the AI layer, as the
-// grocery and extraction runtimes do. Each import must use the endpoints the
-// settings give at that moment, turning it on and off again. Every request
-// fails, so each import shows only where it went, and the model is never
-// called.
-test("imports follow the sync server checkbox while another AI runtime is alive", async () => {
+// The AI layer is built for each import, as the grocery and extraction
+// writers do. Each import must use the endpoints the settings give at that
+// moment, turning it on and off again. Every request fails, so each import
+// shows only where it went, and the model is never called.
+test("imports follow the sync server checkbox", async () => {
   const storage = new Map<string, string>()
   ;(globalThis as any).localStorage = {
     getItem: (key: string) => storage.get(key) ?? null,
     setItem: (key: string, value: string) => void storage.set(key, value),
     removeItem: (key: string) => void storage.delete(key),
   }
-  const registry = AtomRegistry.make({
-    initialValues: [
-      Atom.initialValue(
-        openAiClientLayer,
-        Layer.succeed(LanguageModel.LanguageModel, {} as any) as any,
-      ),
-    ],
+  // An API key, so the AI layer builds.
+  const settings = Layer.succeed(SettingsRepo, {
+    stream: Stream.make(
+      new Map([
+        [
+          "openAiApiKey",
+          JSON.stringify({ _tag: "Some", value: "test-api-key" }),
+        ],
+      ]),
+    ),
   })
-  registry.set(
-    syncServerUrlAtom,
-    Option.some(`wss://home.example.test/cheffect/sync`),
+  await Effect.runPromise(
+    Effect.all([
+      syncServerUrlSetting.set(
+        Option.some(`wss://home.example.test/cheffect/sync`),
+      ),
+      syncEnabledSetting.set(true),
+    ]),
   )
-  registry.set(syncEnabledAtom, true)
-
-  const other = Atom.runtime((get) => get(aiHelpersLayer))
-  registry.mount(other)
 
   let requests: string[] = []
-  const importBoth = AiHelpers.runtime.fn<void>()(() =>
-    AiHelpers.use((ai) =>
-      Effect.all([
-        Effect.exit(ai.recipeFromUrl(page)),
-        Effect.exit(ai.recipeFromUrl(video)),
-      ]),
-    ).pipe(
-      Effect.provideService(FetchHttpClient.Fetch, (async (input) => {
-        requests.push(input instanceof Request ? input.url : String(input))
-        return new Response("", { status: 403 })
-      }) as typeof globalThis.fetch),
-    ),
+  const importBoth = AiHelpers.use((ai) =>
+    Effect.all([
+      Effect.exit(ai.recipeFromUrl(page)),
+      Effect.exit(ai.recipeFromUrl(video)),
+    ]),
+  ).pipe(
+    Effect.provide(aiHelpersLayer.pipe(Layer.provide(settings))),
+    Effect.provideService(FetchHttpClient.Fetch, (async (input) => {
+      requests.push(input instanceof Request ? input.url : String(input))
+      return new Response("", { status: 403 })
+    }) as typeof globalThis.fetch),
   )
-  registry.mount(importBoth)
   const importWith = async (useForImports: boolean) => {
-    registry.set(syncServerImportsAtom, useForImports)
-    // the other runtime is built with these settings before the import runs
-    await Effect.runPromise(AtomRegistry.getResult(registry, other))
+    await Effect.runPromise(syncServerImportsSetting.set(useForImports))
     requests = []
-    registry.set(importBoth, undefined)
-    await Effect.runPromise(
-      AtomRegistry.getResult(registry, importBoth, { suspendOnWaiting: true }),
-    )
+    await Effect.runPromise(importBoth)
     return requests
   }
 
@@ -206,17 +196,13 @@ test("imports follow the sync server checkbox while another AI runtime is alive"
     `https://r.jina.ai/${encodeURIComponent(page)}`,
     `https://r.jina.ai/${encodeURIComponent(video)}`,
   ]
-  try {
-    assert.deepEqual(await importWith(false), buildDefaults)
-    assert.deepEqual(await importWith(true), [
-      page,
-      `${home}/fetch?url=${encodeURIComponent(page)}`,
-      `${home}/youtube?id=abcdefghijk`,
-    ])
-    assert.deepEqual(await importWith(false), buildDefaults)
-  } finally {
-    registry.dispose()
-  }
+  assert.deepEqual(await importWith(false), buildDefaults)
+  assert.deepEqual(await importWith(true), [
+    page,
+    `${home}/fetch?url=${encodeURIComponent(page)}`,
+    `${home}/youtube?id=abcdefghijk`,
+  ])
+  assert.deepEqual(await importWith(false), buildDefaults)
 })
 
 // The import server's own reason is kept, along with its name and status.

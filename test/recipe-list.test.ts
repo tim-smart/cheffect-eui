@@ -1,24 +1,20 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
-import * as Cause from "effect/Cause"
 import * as DateTime from "effect/DateTime"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import * as Option from "effect/Option"
+import * as Stream from "effect/Stream"
 import {
   ExtractedRecipe,
   Ingredient,
   IngredientsComponent,
   Recipe,
 } from "@/domain/Recipe"
-import { searchRecipes, type Recipes } from "@/Recipes/Repo"
-import {
-  allRecipesAtom,
-  recipeEditsAtom,
-  recipesAtom,
-  recipeSortByAtom,
-} from "@/Recipes/runtime"
+import { RecipeRepo, searchRecipes, type Recipes } from "@/Recipes/Repo"
+import { SearchRecipes } from "@/queries/Recipes"
 
-test("the recipe list remains usable when edits fail to load", () => {
+test("the recipe list remains usable when edits fail to load", async () => {
   const recipe = new ExtractedRecipe({
     title: "Soup",
     imageUrl: null,
@@ -29,31 +25,23 @@ test("the recipe list remains usable when edits fail to load", () => {
     steps: [],
     sourceName: null,
   }).asRecipe()
-  const registry = AtomRegistry.make({
-    initialValues: [
-      [
-        recipesAtom,
-        AsyncResult.success({
-          all: [recipe],
-          byId: new Map([[recipe.idString, recipe]]),
-        }),
-      ],
-      [
-        recipeEditsAtom,
-        AsyncResult.failure(Cause.die(new Error("Edits read failed"))),
-      ],
-      [recipeSortByAtom, "title"],
-    ],
-  })
-  try {
-    const result = registry.get(allRecipesAtom)
-    assert.equal(result._tag, "Success")
-    if (AsyncResult.isSuccess(result)) {
-      assert.deepEqual(result.value, [recipe])
-    }
-  } finally {
-    registry.dispose()
-  }
+  const repo = Layer.succeed(RecipeRepo, {
+    stream: Stream.make({
+      all: [recipe],
+      byId: new Map([[recipe.idString, recipe]]),
+    }),
+    editsStream: Stream.die(new Error("Edits read failed")),
+  } as unknown as RecipeRepo["Service"])
+  const result = await SearchRecipes.use((search) =>
+    Stream.runHead(search({ query: "" })),
+  ).pipe(
+    Effect.provide(SearchRecipes.layer.pipe(Layer.provide(repo))),
+    Effect.runPromise,
+  )
+  assert.deepEqual(
+    Option.map(result, ({ recipes }) => recipes),
+    Option.some([recipe]),
+  )
 })
 
 const makeRecipe = (

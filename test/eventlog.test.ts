@@ -11,7 +11,6 @@ import * as EventLog from "effect/eventlog/EventLog"
 import * as EventLogEncryption from "effect/eventlog/EventLogEncryption"
 import * as KeyValueStore from "effect/persistence/KeyValueStore"
 import * as Reactivity from "effect/reactivity/Reactivity"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
 import {
   durabilityBarrier,
   identityKey,
@@ -20,7 +19,7 @@ import {
   loadOrCreateIdentity,
   resolveSyncUrl,
 } from "@/EventLog"
-import { QueryBuilder, databaseBlockedAtom, layerDatabase } from "@/IndexedDb"
+import { QueryBuilder, databaseBlocked, layerDatabase } from "@/IndexedDb"
 import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
 import { RecipeExtractJob } from "@/domain/RecipeExtractJob"
 import { freshIndexedDb, layerFreshIndexedDb } from "./harness/indexeddb"
@@ -149,14 +148,13 @@ test(
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
-    const registry = AtomRegistry.make()
     const runtime = ManagedRuntime.make(layerJournal)
     let timer: ReturnType<typeof setTimeout> | undefined
     let unsubscribe = () => {}
     try {
-      assert.equal(registry.get(databaseBlockedAtom), false)
+      assert.equal(databaseBlocked.get(), false)
       const blocked = new Promise<boolean>((resolve) => {
-        unsubscribe = registry.subscribe(databaseBlockedAtom, (value) => {
+        unsubscribe = databaseBlocked.subscribe((value) => {
           if (value) resolve(true)
         })
         // Bound the missing-notification failure, but still exercise recovery.
@@ -188,7 +186,7 @@ test(
       const entries = await runtime.runPromise(journal.entries)
       assert.equal(entries.length, 1, "the upgraded journal accepts writes")
       assert.equal(
-        registry.get(databaseBlockedAtom),
+        databaseBlocked.get(),
         false,
         "opening clears the blocked screen",
       )
@@ -202,7 +200,6 @@ test(
       unsubscribe()
       oldConnection.close()
       await runtime.dispose()
-      registry.dispose()
     }
   },
 )

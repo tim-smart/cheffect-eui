@@ -6,7 +6,6 @@ import "fake-indexeddb/auto"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
 import * as Schedule from "effect/Schedule"
 import * as Schema from "effect/Schema"
 import * as EventGroup from "effect/eventlog/EventGroup"
@@ -18,17 +17,18 @@ import * as NetAddress from "effect/net/NetAddress"
 import * as RpcClient from "effect/rpc/RpcClient"
 import * as RpcSerialization from "effect/rpc/RpcSerialization"
 import * as Socket from "effect/socket/Socket"
+import * as BrowserKeyValueStore from "@effect/platform-browser/BrowserKeyValueStore"
 import {
-  eventLogAtom,
+  EventLogServices,
   identityKey,
-  remoteAtom,
   storeId,
-  syncEnabledAtom,
-  syncServerUrlAtom,
-  writeEventAtom,
+  SyncRemote,
+  syncEnabledSetting,
+  syncServerUrlSetting,
+  writeEvent,
 } from "@/EventLog"
 import { RecipeEvent } from "@/Recipes/Events"
-import { recipesAtom } from "@/Recipes/runtime"
+import { RecipeRepo } from "@/Recipes/Repo"
 import { sampleRecipe } from "./fixtures/event-samples"
 import * as Server from "../server/Server"
 import { freshIndexedDb } from "./harness/indexeddb"
@@ -184,8 +184,8 @@ test("import routes allow only the origins in CORS_ALLOWED_ORIGINS", async () =>
   )
 })
 
-// The app's own sync atoms against two servers. Changing the server URL
-// rebuilds `remoteAtom` against the new server, which gets this device's whole
+// The app's own sync services against two servers. Changing the server URL
+// rebuilds `SyncRemote` against the new server, which gets this device's whole
 // journal: nothing is wiped, reloaded or re-keyed.
 
 // The browser globals the app's layers read: `window.indexedDB`, from
@@ -207,8 +207,10 @@ const freshBrowserStorage = () => {
   }
 }
 
-const appEntries = eventLogAtom.atom(
-  EventLog.EventLog.use((log) => log.entries),
+// The app's services that sync, as `AppServices` builds them.
+const appServices = Layer.mergeAll(SyncRemote.layer, RecipeRepo.layer).pipe(
+  Layer.provideMerge(EventLogServices),
+  Layer.provideMerge(BrowserKeyValueStore.layerLocalStorage),
 )
 
 test("changing the server URL uploads this device's journal to the new server and keeps its data", async () => {
@@ -222,29 +224,28 @@ test("changing the server URL uploads this device's journal to the new server an
     )
     const urlOf = (port: number) => `ws://localhost:${port}/sync`
 
-    const registry = AtomRegistry.make()
-    yield* Effect.addFinalizer(() => Effect.sync(() => registry.dispose()))
-    registry.set(syncServerUrlAtom, Option.some(urlOf(first)))
-    registry.set(syncEnabledAtom, true)
-    registry.mount(remoteAtom)
+    yield* syncServerUrlSetting.set(Option.some(urlOf(first)))
+    yield* syncEnabledSetting.set(true)
+    const app = yield* Layer.build(appServices)
 
-    registry.set(writeEventAtom, RecipeEvent.set(sampleRecipe))
-    yield* AtomRegistry.getResult(registry, writeEventAtom, {
-      suspendOnWaiting: true,
-    })
-    const [written] = yield* AtomRegistry.getResult(registry, appEntries)
+    yield* writeEvent(RecipeEvent.set(sampleRecipe)).pipe(Effect.provide(app))
+    const [written] = yield* EventLog.EventLog.use((log) => log.entries).pipe(
+      Effect.provide(app),
+    )
     const identityString = localStorage.getItem(identityKey)!
     const identity = EventLog.decodeIdentityString(JSON.parse(identityString))
 
     const onFirst = yield* Layer.build(makeClient(urlOf(first), identity))
     yield* waitForEntry(written).pipe(Effect.provide(onFirst))
 
-    registry.set(syncServerUrlAtom, Option.some(urlOf(second)))
+    yield* syncServerUrlSetting.set(Option.some(urlOf(second)))
     const onSecond = yield* Layer.build(makeClient(urlOf(second), identity))
     yield* waitForEntry(written).pipe(Effect.provide(onSecond))
 
     assert.equal(localStorage.getItem(identityKey), identityString)
-    const recipes = yield* AtomRegistry.getResult(registry, recipesAtom)
+    const recipes = yield* RecipeRepo.use((repo) => repo.current).pipe(
+      Effect.provide(app),
+    )
     assert.deepEqual(
       recipes.all.map((recipe) => recipe.title),
       [sampleRecipe.title],

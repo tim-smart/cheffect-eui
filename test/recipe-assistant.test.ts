@@ -5,14 +5,13 @@ import * as HashSet from "effect/HashSet"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import * as EventLog from "effect/eventlog/EventLog"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import { layerHandlerTransaction, layerJournal, writeEvents } from "@/EventLog"
 import { QueryBuilder, layerDatabase } from "@/IndexedDb"
 import { RecipesLayer } from "@/Recipes"
 import { RecipeEditEvent, RecipeEvent, RecipeEvents } from "@/Recipes/Events"
 import { RecipeRepo } from "@/Recipes/Repo"
-import { assistantRecipes, showOriginalRecipeAtom } from "@/Recipes/runtime"
+import { assistantRecipes, showOriginalRecipes } from "@/Recipes/runtime"
 import { ExtractedRecipe } from "@/domain/Recipe"
 import { testIdentity } from "./harness/eventlog"
 import { layerFreshIndexedDb } from "./harness/indexeddb"
@@ -28,7 +27,6 @@ const layer = Layer.mergeAll(
     Layer.provideMerge(Layer.effect(EventLog.Identity, testIdentity)),
   ),
   RecipeRepo.layer,
-  AtomRegistry.layer,
 ).pipe(
   Layer.provideMerge(QueryBuilder.layer),
   Layer.provideMerge(layerDatabase),
@@ -58,12 +56,10 @@ const withPendingEdit = (showOriginal: boolean) =>
         servings: 7,
       }),
     ])
-    if (showOriginal) {
-      // Mounted, as the recipe page's edit banner holds it.
-      const registry = yield* AtomRegistry.AtomRegistry
-      registry.mount(showOriginalRecipeAtom)
-      registry.set(showOriginalRecipeAtom, HashSet.make(soup.idString))
-    }
+    // Shared by the whole app, so each test sets it.
+    showOriginalRecipes.set(
+      showOriginal ? HashSet.make(soup.idString) : HashSet.empty(),
+    )
     return yield* assistantRecipes
   })
 

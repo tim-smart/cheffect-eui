@@ -1,17 +1,14 @@
 import { test } from "node:test"
 import * as assert from "node:assert/strict"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
+import * as Stream from "effect/Stream"
 import { ExtractedRecipe, RecipeEdit } from "@/domain/Recipe"
-import {
-  recipeEditsAtom,
-  recipeForDisplayAtom,
-  recipesAtom,
-} from "@/Recipes/runtime"
-import type { RecipeEdits } from "@/Recipes/Repo"
+import { recipeForDisplayStream } from "@/Recipes/runtime"
+import { RecipeRepo, type RecipeEdits, type Recipes } from "@/Recipes/Repo"
 
-test("an edited recipe waits for edits to load instead of displaying the original", () => {
+test("an edited recipe waits for edits to load instead of displaying the original", async () => {
   const original = new ExtractedRecipe({
     title: "Original soup",
     imageUrl: "https://example.com/original.jpg",
@@ -28,40 +25,36 @@ test("an edited recipe waits for edits to load instead of displaying the origina
     imageUrl: null,
   })
 
-  // Preload the two table snapshots independently, as IDB reads can finish in
-  // either order. No browser, clock, or scheduling delay is involved.
-  const display = (edits: AsyncResult.AsyncResult<RecipeEdits>) => {
-    const registry = AtomRegistry.make({
-      initialValues: [
-        [
-          recipesAtom,
-          AsyncResult.success({
-            all: [original],
-            byId: new Map([[original.idString, original]]),
-          }),
-        ],
-        [recipeEditsAtom, edits],
-      ],
-    })
-    try {
-      const result = registry.get(recipeForDisplayAtom(original.idString))
-      return AsyncResult.isSuccess(result) && Option.isSome(result.value)
-        ? {
-            title: result.value.value.resolved.title,
-            imageUrl: result.value.value.resolved.imageUrl,
-            isModified: result.value.value.isModified,
-          }
-        : result._tag
-    } finally {
-      registry.dispose()
-    }
+  // The recipes load at once and the edits a few turns later, as IDB reads
+  // can finish in either order. No browser or clock is involved.
+  let editsLoaded = false
+  const recipes: Recipes = {
+    all: [original],
+    byId: new Map([[original.idString, original]]),
   }
+  const edits: RecipeEdits = new Map([[original.idString, edit]])
+  const repo = Layer.succeed(RecipeRepo, {
+    stream: Stream.make(recipes),
+    editsStream: Stream.fromEffect(
+      Effect.gen(function* () {
+        for (let i = 0; i < 10; i++) yield* Effect.yieldNow
+        editsLoaded = true
+        return edits
+      }),
+    ),
+  } as unknown as RecipeRepo["Service"])
 
+  const first = await Stream.runHead(
+    recipeForDisplayStream(original.idString),
+  ).pipe(Effect.provide(repo), Effect.runPromise)
+
+  assert.equal(editsLoaded, true, "nothing is displayed before the edits load")
   assert.deepEqual(
-    [
-      display(AsyncResult.initial()),
-      display(AsyncResult.success(new Map([[original.idString, edit]]))),
-    ],
-    ["Initial", { title: "Converted soup", imageUrl: null, isModified: true }],
+    Option.map(Option.flatten(first), ({ resolved, isModified }) => ({
+      title: resolved.title,
+      imageUrl: resolved.imageUrl,
+      isModified,
+    })),
+    Option.some({ title: "Converted soup", imageUrl: null, isModified: true }),
   )
 })
