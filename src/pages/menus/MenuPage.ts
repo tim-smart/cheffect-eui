@@ -189,6 +189,7 @@ export class SaveMenuDayNote extends Command.Service<SaveMenuDayNote>()(
 }
 
 export const MenuPageMessage = UiSchema.TaggedEnum({
+  FailedPhoto: { id: Schema.String },
   ClickedBack: {},
   ClickedPlan: {},
   PickedDay: {},
@@ -243,6 +244,8 @@ export const MenuPageNoDeps = Html.component({
     days: Schema.NullOr(
       Schema.Struct({ value: Schema.String, over: Schema.Finite }),
     ),
+    /** The recipes whose photo failed to load, by id string */
+    failedPhotos: Schema.Array(Schema.String),
   }),
   message: MenuPageMessage,
   queries: {
@@ -267,6 +270,7 @@ export const MenuPageNoDeps = Html.component({
     pickerOpen: false,
     over: null,
     days: null,
+    failedPhotos: [],
   }),
   update: ($, message) => {
     const detail = currentDetail($.queries.menu)
@@ -274,6 +278,10 @@ export const MenuPageNoDeps = Html.component({
       detail?.entries.find((entry) => entry.idString === id)
 
     return MenuPageMessage.match(message, {
+      FailedPhoto: ({ id }) =>
+        $.model.failedPhotos.includes(id)
+          ? $.model
+          : $.evolve({ failedPhotos: (ids) => [...ids, id] }),
       ClickedBack: () => $.run(Router.Back.make({}).pipe(Command.asNoop)),
       ClickedPlan: () => $.evolve({ datePickerOpen: true }),
       PickedDay: () => $.evolve({ datePickerOpen: false }),
@@ -411,7 +419,15 @@ export const MenuPageNoDeps = Html.component({
                   class: "size-5 text-muted-foreground/50",
                 }),
               ),
-            RecipeThumbnail(h, recipe, "w-12 h-12 -ml-0.5 rounded-lg bg-muted"),
+            RecipeThumbnail(
+              h,
+              recipe,
+              "w-12 h-12 -ml-0.5 rounded-lg bg-muted",
+              {
+                failed: model.failedPhotos,
+                onError: (id) => MenuPageMessage.FailedPhoto({ id }),
+              },
+            ),
           ),
           h.div
             .class("flex-1 min-w-0")

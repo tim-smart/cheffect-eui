@@ -20,6 +20,13 @@ export const Placeholder = <M>(h: Html.H<M>) =>
     .class("bg-border w-full h-full p-[15%]")
     .children(Icon(h, ChefHat, { class: "w-full h-full opacity-20" }))
 
+/** The recipes whose photo failed to load, by id string, and the message
+ * that adds one */
+export interface PhotoFailures<M> {
+  readonly failed: ReadonlyArray<string>
+  readonly onError: (id: string) => M
+}
+
 /**
  * A recipe's photo in a square, over the placeholder, so the placeholder
  * shows when the photo is missing or fails to load. Size it with `class`.
@@ -28,19 +35,21 @@ export const RecipeThumbnail = <M>(
   h: Html.H<M>,
   recipe: Recipe,
   className: string,
+  photos: PhotoFailures<M>,
 ) =>
   h.div.class(cn("relative shrink-0 overflow-hidden", className)).children(
     Placeholder(h),
-    // A background rather than an `img`: a photo that fails to load leaves
-    // the placeholder showing instead of a broken-image icon
-    recipe.imageUrl
-      ? h.div
-          .attr("aria-hidden", "true")
-          .attr(
-            "style",
-            `background-image: url(${JSON.stringify(recipe.imageUrl)})`,
-          )
-          .class("absolute inset-0 bg-cover bg-center")
+    recipe.imageUrl !== null && !photos.failed.includes(recipe.idString)
+      ? h.img
+          .attrs({
+            src: recipe.imageUrl,
+            alt: "",
+            // decoded off the main thread, so a week's photos don't hold up
+            // the frames of its slide
+            decoding: "async",
+          })
+          .class("absolute inset-0 w-full h-full object-cover")
+          .on("error", photos.onError(recipe.idString))
       : null,
   )
 
@@ -80,6 +89,7 @@ const RecipeCard = <M>(
   h: Html.H<M>,
   recipe: Recipe,
   onSelect: ((recipe: Recipe) => M) | undefined,
+  photos: PhotoFailures<M>,
 ) => {
   const link = h.a
     .key(recipe.idString)
@@ -91,7 +101,7 @@ const RecipeCard = <M>(
       : link
   ).children(
     h.div.class("flex items-center h-20").children(
-      RecipeThumbnail(h, recipe, "h-full aspect-square"),
+      RecipeThumbnail(h, recipe, "h-full aspect-square", photos),
       h.div.class("flex-1 flex-col p-3").children(
         h.h3.class("mb-1 line-clamp-1 pr-1").children(recipe.title),
         h.div
@@ -150,6 +160,7 @@ export const RecipeList = <M>(
     readonly searchQuery: string
     readonly onSelect?: ((recipe: Recipe) => M) | undefined
     readonly rounded?: boolean | undefined
+    readonly photos: PhotoFailures<M>
   },
 ) =>
   recipes.length === 0
@@ -162,5 +173,7 @@ export const RecipeList = <M>(
           ),
         )
         .children(
-          recipes.map((recipe) => RecipeCard(h, recipe, options.onSelect)),
+          recipes.map((recipe) =>
+            RecipeCard(h, recipe, options.onSelect, options.photos),
+          ),
         )

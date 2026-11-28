@@ -184,6 +184,7 @@ const SwipeStart = Schema.Struct({
 })
 
 export const PlanPageMessage = UiSchema.TaggedEnum({
+  FailedPhoto: { id: Schema.String },
   ClickedPreviousWeek: {},
   ClickedNextWeek: {},
   ClickedToday: {},
@@ -272,6 +273,8 @@ export const PlanPageNoDeps = Html.component({
     ),
     datePickerOpen: Schema.Boolean,
     weekMenuOpen: Schema.Boolean,
+    /** The recipes whose photo failed to load, by id string */
+    failedPhotos: Schema.Array(Schema.String),
   }),
   message: PlanPageMessage,
   queries: {
@@ -295,6 +298,7 @@ export const PlanPageNoDeps = Html.component({
     datePicker: null,
     datePickerOpen: false,
     weekMenuOpen: false,
+    failedPhotos: [],
   }),
   update: ($, message) => {
     const week = AsyncResult.isSuccess($.queries.week)
@@ -312,6 +316,10 @@ export const PlanPageNoDeps = Html.component({
       week?.entries.find((entry) => mealTriggerId(entry) === triggerId)
 
     return PlanPageMessage.match(message, {
+      FailedPhoto: ({ id }) =>
+        $.model.failedPhotos.includes(id)
+          ? $.model
+          : $.evolve({ failedPhotos: (ids) => [...ids, id] }),
       ClickedPreviousWeek: previous,
       ClickedNextWeek: next,
       ClickedToday: () =>
@@ -485,7 +493,10 @@ export const PlanPageNoDeps = Html.component({
               "flex flex-1 min-w-0 items-center gap-3 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
             )
             .children(
-              RecipeThumbnail(h, recipe, "w-12 h-12 rounded-lg bg-muted"),
+              RecipeThumbnail(h, recipe, "w-12 h-12 rounded-lg bg-muted", {
+                failed: model.failedPhotos,
+                onError: (id) => PlanPageMessage.FailedPhoto({ id }),
+              }),
               h.div
                 .class("flex-1 min-w-0")
                 .children(

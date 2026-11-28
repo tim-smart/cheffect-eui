@@ -41,6 +41,7 @@ export const SelectRecipeDrawerMessage = UiSchema.TaggedEnum({
   PressedEnter: {},
   ClickedRecipe: { recipe: Recipe },
   RequestedCloseDrawer: {},
+  FailedPhoto: { id: Schema.String },
 })
 
 export const SelectRecipeDrawerEvents = UiSchema.TaggedEnum({
@@ -53,7 +54,11 @@ export const SelectRecipeDrawerNoDeps = Html.component({
   props: Schema.Struct({ open: Schema.Boolean }),
   // The search is kept from one opening to the next, as the reference app's
   // was
-  model: Schema.Struct({ query: Schema.String }),
+  model: Schema.Struct({
+    query: Schema.String,
+    /** The recipes whose photo failed to load, by id string */
+    failedPhotos: Schema.Array(Schema.String),
+  }),
   message: SelectRecipeDrawerMessage,
   events: SelectRecipeDrawerEvents,
   queries: {
@@ -64,8 +69,12 @@ export const SelectRecipeDrawerNoDeps = Html.component({
     },
   },
 }).make({
-  init: () => ({ query: "" }),
+  init: () => ({ query: "", failedPhotos: [] }),
   update: {
+    FailedPhoto: ($, { id }) =>
+      $.model.failedPhotos.includes(id)
+        ? $.model
+        : $.evolve({ failedPhotos: (ids) => [...ids, id] }),
     UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
     // Enter picks the best match, once the results are for what was typed
     PressedEnter: ($) => {
@@ -158,6 +167,13 @@ export const SelectRecipeDrawerNoDeps = Html.component({
                               ? RecipeList(h, h.queries.recipes.value, {
                                   searchQuery: model.query,
                                   rounded: false,
+                                  photos: {
+                                    failed: model.failedPhotos,
+                                    onError: (id) =>
+                                      SelectRecipeDrawerMessage.FailedPhoto({
+                                        id,
+                                      }),
+                                  },
                                   onSelect: (recipe) =>
                                     SelectRecipeDrawerMessage.ClickedRecipe({
                                       recipe,
