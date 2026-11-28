@@ -17,6 +17,7 @@ import { MenuPage } from "./pages/menus/MenuPage.ts"
 import { MenusPage } from "./pages/menus/MenusPage.ts"
 import { NotFoundPage } from "./pages/NotFoundPage.ts"
 import { PlanPage } from "./pages/plan/PlanPage.ts"
+import { MealPlanWeekReader } from "./mealPlan/components/MealPlanWeekReader.ts"
 import { RecipePage } from "./pages/recipes/RecipePage.ts"
 import { RecipesPage } from "./pages/RecipesPage.ts"
 import { SettingsPage } from "./pages/settings/SettingsPage.ts"
@@ -204,6 +205,7 @@ export const AppNoDeps = Html.component({
         AiChat(h, { key: "ai-chat" }),
         JoinLinkPrompt(h, { key: "join-link" }),
         DatabaseBlocked(h, { key: "database-blocked" }),
+        MealPlanWeekReader(h, { key: "meal-plan-week" }),
       ),
       // Bottom tab bar, phones only
       h.nav
