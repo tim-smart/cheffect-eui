@@ -15,6 +15,10 @@ const menuItems = `[...document.querySelectorAll('[role="menuitem"]')].map((item
 const menuItem = (text: string) =>
   `[...document.querySelectorAll('[role="menuitem"]')].find((item) => item.textContent === ${JSON.stringify(text)})`
 
+// A dialog is a native <dialog> or has the role. ui-kit keeps a closed popup
+// in the page, hidden, for its exit transition, so only a visible one counts.
+const openDialog = `[...document.querySelectorAll('dialog, [role="dialog"]')].find((dialog) => dialog.checkVisibility())`
+
 const openMenu = async (browser: Browser, base: string) => {
   await browser.navigate(`${base}/`)
   await browser.waitFor(`!!${trigger}`)
@@ -37,7 +41,7 @@ test(
         await browser.waitFor(`location.pathname === "/settings"`)
         await browser.waitFor(`!!document.querySelector("#openAiApiKey")`)
         assert.equal(
-          await browser.evaluate(`!!document.querySelector('[role="dialog"]')`),
+          await browser.evaluate(`!!(${openDialog})`),
           false,
           `${item} must not start an import`,
         )
@@ -57,7 +61,7 @@ test(
       await browser.waitFor(`!!(${menuItem("From URL")})`)
       await browser.evaluate(`(${menuItem("From URL")}).click()`)
       await browser.waitFor(
-        `document.querySelector('[role="dialog"]')?.textContent.includes("Add from a link")`,
+        `(${openDialog})?.textContent.includes("Add from a link")`,
       )
       assert.equal(await browser.evaluate(`location.pathname`), "/")
     }),

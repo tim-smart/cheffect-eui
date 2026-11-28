@@ -343,8 +343,16 @@ const openPage = async (chrome: Chromium) => {
       "Input.dispatchKeyEvent",
       {
         type: "keyDown",
-        // a held modifier makes the key a command, not text
-        text: key.length === 1 && modifiers === 0 ? key : undefined,
+        // a held modifier makes the key a command, not text. Enter types a
+        // carriage return, as a real keyboard does, so it activates buttons
+        text:
+          modifiers !== 0
+            ? undefined
+            : key === "Enter"
+              ? "\r"
+              : key.length === 1
+                ? key
+                : undefined,
         ...base,
       },
       what,

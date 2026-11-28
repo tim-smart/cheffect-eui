@@ -14,7 +14,8 @@ import {
 // chat, which covers a phone's screen, minimizes the chat so the recipe
 // shows, and keeps the chat's draft for later.
 
-const dialog = `document.querySelector('[role="dialog"]')`
+// The open dialog: a native <dialog>, or one with the role, that shows
+const dialog = `[...document.querySelectorAll('dialog, [role="dialog"]')].find((dialog) => dialog.checkVisibility())`
 const dialogInput = `${dialog}?.querySelector("input")`
 const pageSearch = `document.querySelector('main input[placeholder="Search recipes..."]')`
 const chat = `document.querySelector('[aria-label="AI Sous-chef"]')`
@@ -39,11 +40,13 @@ const keyboards = [
   },
 ]
 
+// Typed text arrives as an InputEvent saying it was typed, as a keyboard's
+// does, so the search treats it as typing
 const type = (browser: Browser, input: string, value: string) =>
   browser.evaluate(`(() => {
     const input = ${input}
     Object.getOwnPropertyDescriptor(input.constructor.prototype, "value").set.call(input, ${JSON.stringify(value)})
-    input.dispatchEvent(new Event("input", { bubbles: true }))
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ${JSON.stringify(value)} }))
   })()`)
 
 for (const keyboard of keyboards) {
@@ -98,7 +101,7 @@ for (const keyboard of keyboards) {
           await browser.waitFor(`document.activeElement === ${dialogInput}`)
           await type(browser, dialogInput, title)
           await browser.waitFor(
-            `${dialog}.querySelector('[cmdk-item]')?.textContent.includes(${JSON.stringify(title)})`,
+            `${dialog}.querySelector('[role="option"]')?.textContent.includes(${JSON.stringify(title)})`,
           )
           await browser.press("Escape", "Escape", 27)
           await browser.waitFor(
@@ -118,7 +121,7 @@ for (const keyboard of keyboards) {
           assert.equal(await browser.evaluate(`${dialogInput}.value`), "")
           await type(browser, dialogInput, title)
           await browser.waitFor(
-            `${dialog}.querySelector('[cmdk-item][data-selected="true"]')?.textContent.includes(${JSON.stringify(title)})`,
+            `${dialog}.querySelector('[role="option"][data-highlighted]')?.textContent.includes(${JSON.stringify(title)})`,
           )
           assert.equal(
             await browser.evaluate(`location.pathname`),
@@ -136,7 +139,7 @@ for (const keyboard of keyboards) {
           // shows, with the chat minimized and its draft kept
           await browser.setViewport(390, 844)
           await browser.click(
-            `document.querySelector('nav:not([aria-label]) a[href="/groceries"]')`,
+            `document.querySelector('nav[aria-label="Tabs"] a[href="/groceries"]')`,
           )
           await browser.waitFor(`location.pathname === "/groceries"`)
           await browser.click(
@@ -148,7 +151,7 @@ for (const keyboard of keyboards) {
           await browser.waitFor(`document.activeElement === ${dialogInput}`)
           await type(browser, dialogInput, title)
           await browser.waitFor(
-            `${dialog}.querySelector('[cmdk-item][data-selected="true"]')?.textContent.includes(${JSON.stringify(title)})`,
+            `${dialog}.querySelector('[role="option"][data-highlighted]')?.textContent.includes(${JSON.stringify(title)})`,
           )
           await browser.press("Enter", "Enter", 13)
           await browser.waitFor(
@@ -198,8 +201,8 @@ test(
   () =>
     withSeededApp(
       async ({ browser }) => {
-        const list = `${dialog}.querySelector("[cmdk-list]")`
-        const first = `${dialog}.querySelector("[cmdk-item]")`
+        const list = `${dialog}.querySelector('[role="listbox"]')`
+        const first = `${dialog}.querySelector('[role="option"]')`
         await browser.setViewport(1280, 900, { mobile: false })
         await browser.press("k", "KeyK", 75, ctrl)
         await browser.waitFor(`document.activeElement === ${dialogInput}`)
@@ -212,30 +215,29 @@ test(
 
         await type(browser, dialogInput, "Recipe 000")
         await browser.waitFor(
-          `${dialog}.querySelectorAll("[cmdk-item]").length === 9`,
+          `${dialog}.querySelectorAll('[role="option"]').length === 9`,
         )
         const expectFirstAtTop = async () => {
           await sleep(300)
           assert.equal(await browser.evaluate(`${list}.scrollTop`), 0)
           assert.equal(
-            await browser.evaluate(
-              `${first}.getAttribute("data-selected") === "true"`,
-            ),
+            await browser.evaluate(`${first}.hasAttribute("data-highlighted")`),
             true,
             "the first result is the selected one",
           )
         }
         await expectFirstAtTop()
 
-        // End selects the last result, scrolling to it; Backspace widens the
-        // query again
-        await browser.press("End", "End", 35)
+        // Up from the first result goes round to the last, scrolling to it
+        // (Home and End stay with the text, as in any combobox); Backspace
+        // widens the query again
+        await browser.press("ArrowUp", "ArrowUp", 38)
         await browser.waitFor(
-          `${dialog}.querySelector('[cmdk-item][data-selected="true"]')?.textContent.includes("Recipe 0009") && ${list}.scrollTop > 0`,
+          `${dialog}.querySelector('[role="option"][data-highlighted]')?.textContent.includes("Recipe 0009") && ${list}.scrollTop > 0`,
         )
         await browser.press("Backspace", "Backspace", 8)
         await browser.waitFor(
-          `${dialogInput}.value === "Recipe 00" && ${dialog}.querySelectorAll("[cmdk-item]").length === 50`,
+          `${dialogInput}.value === "Recipe 00" && ${dialog}.querySelectorAll('[role="option"]').length === 50`,
         )
         await expectFirstAtTop()
       },

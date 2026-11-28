@@ -4,7 +4,7 @@ import { hasChromium, journalSettled, withSeededApp } from "./harness.ts"
 
 const input = `document.querySelector('input[placeholder="Add an item..."]')`
 const checkboxes = `document.querySelectorAll('main [role="checkbox"]')`
-const suggestion = `[...document.querySelectorAll('[cmdk-item]')].find((item) => item.textContent === "maple syrup")`
+const suggestion = `[...document.querySelectorAll('[role="option"]')].find((item) => item.textContent === "maple syrup")`
 
 test(
   "tapping a grocery suggestion does not check the grocery underneath",
@@ -24,7 +24,7 @@ test(
       await browser.evaluate(`(() => {
         const input = ${input}
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "le")
-        input.dispatchEvent(new Event("input", { bubbles: true }))
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: "le" }))
       })()`)
       // The second result overlaps the grocery rows, not just the aisle heading.
       await browser.waitFor(`!!${suggestion}`)

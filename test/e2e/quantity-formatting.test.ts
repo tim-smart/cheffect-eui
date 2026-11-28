@@ -14,10 +14,13 @@ test(
       const heading = `[...document.querySelectorAll("h2")].find((h) => h.textContent.includes("Ingredients"))`
       const options = `document.querySelector('button[aria-label="Ingredient options"]')`
       await browser.waitFor(`!!${options}`)
+      // the scale field sits in a popover: a native <dialog>, as a menu
+      // can't hold a text field
+      const scaleInput = `[...document.querySelectorAll('[role="menu"] input, dialog input')].find((input) => input.checkVisibility())`
       await browser.click(options)
-      await browser.waitFor(`!!document.querySelector('[role="menu"] input')`)
+      await browser.waitFor(`!!${scaleInput}`)
       await browser.evaluate(`(() => {
-        const input = document.querySelector('[role="menu"] input')
+        const input = ${scaleInput}
         const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set
         setValue.call(input, "1/3")
         input.dispatchEvent(new Event("input", { bubbles: true }))

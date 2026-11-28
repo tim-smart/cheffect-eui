@@ -59,7 +59,8 @@ test(
       })()`)
       const day = `document.querySelector("[data-test-day]")`
       const button = `${day}.querySelector('button[aria-label="Add a meal"]')`
-      const drawer = `document.querySelector('[role="dialog"]')`
+      // the drawer is a native <dialog>, whose role is implicit
+      const drawer = `[...document.querySelectorAll('dialog, [role="dialog"]')].find((dialog) => dialog.checkVisibility())`
 
       // Space opens it with the search focused; Escape closes it and hands
       // the focus back

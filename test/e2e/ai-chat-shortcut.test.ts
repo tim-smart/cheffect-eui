@@ -84,7 +84,10 @@ test(
         "the menu keeps focus",
       )
       await browser.press("Escape", "Escape", 27)
-      await browser.waitFor(`!document.querySelector('[role="menu"]')`)
+      // ui-kit keeps the closed menu in the page, hidden
+      await browser.waitFor(
+        `![...document.querySelectorAll('[role="menu"]')].some((menu) => menu.checkVisibility())`,
+      )
       await toggle()
       await browser.waitFor(`(${panel}).checkVisibility()`)
     }),
