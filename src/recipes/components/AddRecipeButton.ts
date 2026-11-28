@@ -18,6 +18,7 @@ import { AsyncResult } from "effect/reactivity"
 import type { IconNode } from "lucide"
 import { Earth, Form, Image, Plus } from "lucide"
 import { AppRoute } from "../../routes.ts"
+import { isAiEnabled } from "../../ai/services/AiHelpers.ts"
 import { createRecipeFromUrl, recipeFromImages } from "../services/actions.ts"
 
 const withContext = <R>() => Effect.context<R>()
@@ -61,6 +62,20 @@ export class ImportRecipeFromImages extends Command.Service<ImportRecipeFromImag
   )
 }
 
+/** Reads whether a key is stored, for a pick made before the query loaded */
+export class CheckAiEnabled extends Command.Service<CheckAiEnabled>()(
+  "recipes/CheckAiEnabled",
+  { success: Schema.Boolean },
+) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      withContext<Effect.Services<typeof isAiEnabled>>(),
+      (context) => () =>
+        isAiEnabled.pipe(Effect.orDie, Effect.provideContext(context)),
+    ),
+  )
+}
+
 const urlHint = "Enter a web address, like https://example.com/recipe"
 const urlInvalid = "That doesn't look like a web address."
 
@@ -99,7 +114,11 @@ const menuItems: ReadonlyArray<{
 export const AddRecipeButtonMessage = UiSchema.TaggedEnum({
   RequestedOpenMenu: {},
   RequestedCloseMenu: {},
-  PickedMenuItem: { item: MenuItem },
+  // `aiEnabled` is filled in when the pick had to wait for the stored key
+  PickedMenuItem: {
+    item: MenuItem,
+    aiEnabled: Schema.optional(Schema.Boolean),
+  },
   ChoseImages: { files: Schema.Array(Schema.instanceOf(File)) },
   RequestedCloseUrlDialog: {},
   UpdatedUrl: { value: Schema.String },
@@ -133,16 +152,29 @@ const closedUrlDialog = { urlOpen: false, url: "", invalid: false } as const
 
 const pickedMenuItem = AddRecipeButtonDef.update(
   "PickedMenuItem",
-  ($, { item }) => {
+  ($, { item, aiEnabled }) => {
     const closed = $.evolve({ menuOpen: false })
     if (item === "scratch") {
       return closed.run(
         Router.push(AppRoute, AppRoute.AddRecipe()).pipe(Command.asNoop),
       )
     }
+    // A pick made before the key has loaded waits for it, so a quick tap
+    // after a reload goes where the stored key says
+    const loaded = $.queries.aiEnabled
+    const enabled =
+      aiEnabled ?? (AsyncResult.isSuccess(loaded) ? loaded.value : undefined)
+    if (enabled === undefined) {
+      return closed.run(
+        CheckAiEnabled.make({}).pipe(
+          Command.map((aiEnabled) =>
+            AddRecipeButtonMessage.PickedMenuItem({ item, aiEnabled }),
+          ),
+        ),
+      )
+    }
     // Without AI the imports stay on offer and lead to its settings
-    const aiEnabled = AsyncResult.getOrElse($.queries.aiEnabled, () => false)
-    if (!aiEnabled) return closed.run(toSettings)
+    if (!enabled) return closed.run(toSettings)
     return item === "url"
       ? $.evolve({ menuOpen: false, urlOpen: true })
       : closed.run(
@@ -374,6 +406,7 @@ export const AddRecipeButton = AddRecipeButtonNoDeps.pipe(
   Component.provide(
     Layer.mergeAll(
       IsAiEnabled.layer,
+      CheckAiEnabled.layer,
       ImportRecipeFromUrl.layer,
       ImportRecipeFromImages.layer,
     ),
