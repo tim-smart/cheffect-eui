@@ -400,9 +400,13 @@ export const MenusPageNoDeps = Html.component({
         model.editing !== null && model.editing.id === menu.idString
           ? model.editing
           : null
-      const recipeCount = list.recipeCounts[menu.idString] ?? 0
+      // Until the entries load there's no count rather than "0 recipes"
+      const recipeCount =
+        list.recipeCounts === null
+          ? null
+          : (list.recipeCounts[menu.idString] ?? 0)
       const body = [
-        dayGrid(menu.days, list.dayPreviews[menu.idString]),
+        dayGrid(menu.days, list.dayPreviews?.[menu.idString]),
         h.div
           .class("mt-2 md:mt-3 pr-10")
           .children(
@@ -419,8 +423,9 @@ export const MenusPageNoDeps = Html.component({
               )
               .children(
                 h.span.children(`${menu.days} days`),
-                h.span.children("·"),
-                h.span.children(`${recipeCount} recipes`),
+                recipeCount !== null && h.span.children("·"),
+                recipeCount !== null &&
+                  h.span.children(`${recipeCount} recipes`),
               ),
           ),
       ]

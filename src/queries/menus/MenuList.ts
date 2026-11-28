@@ -9,13 +9,14 @@ import type { RecipeRepo } from "../../recipes/services/Repo.ts"
 export const MenuListValue = Schema.Struct({
   /** By name */
   menus: Schema.Array(Menu),
-  /** How many recipes each menu shows, by the menu's id string */
-  recipeCounts: Schema.Record(Schema.String, Schema.Finite),
+  /** How many recipes each menu shows, by the menu's id string; `null`
+   * until the menu entries load */
+  recipeCounts: Schema.NullOr(Schema.Record(Schema.String, Schema.Finite)),
   /** The recipe each day of each menu shows first, from day 1, by the
-   * menu's id string; `null` where nothing is planned */
-  dayPreviews: Schema.Record(
-    Schema.String,
-    Schema.Array(Schema.NullOr(Recipe)),
+   * menu's id string; `null` where nothing is planned, and all of it
+   * `null` until the menu entries load */
+  dayPreviews: Schema.NullOr(
+    Schema.Record(Schema.String, Schema.Array(Schema.NullOr(Recipe))),
   ),
 })
 export type MenuListValue = typeof MenuListValue.Type
@@ -29,15 +30,21 @@ export class MenuList extends Query.StreamService<MenuList>()(
       Effect.context<MenuRepo | RecipeRepo>(),
       (context) => () =>
         menuListStream.pipe(
-          Stream.map(({ menus, recipeCounts, dayPreviews }): MenuListValue => ({
+          Stream.map(({ menus, details }): MenuListValue => ({
             menus,
-            recipeCounts: Object.fromEntries(recipeCounts),
-            dayPreviews: Object.fromEntries(
-              [...dayPreviews].map(([id, recipes]) => [
-                id,
-                recipes.map((recipe) => recipe ?? null),
-              ]),
-            ),
+            recipeCounts:
+              details === undefined
+                ? null
+                : Object.fromEntries(details.recipeCounts),
+            dayPreviews:
+              details === undefined
+                ? null
+                : Object.fromEntries(
+                    [...details.dayPreviews].map(([id, recipes]) => [
+                      id,
+                      recipes.map((recipe) => recipe ?? null),
+                    ]),
+                  ),
           })),
           Stream.orDie,
           Stream.provideContext(context),

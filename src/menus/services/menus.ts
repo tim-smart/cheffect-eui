@@ -38,12 +38,30 @@ const stateStream = menusStream.pipe(
 
 /** Every menu, by name, with how many recipes each shows and the recipe each
  * of its days shows first, keyed by the menu's id string */
-export const menuListStream = stateStream.pipe(
-  Stream.map((state) => ({
-    menus: state.menus.all,
-    recipeCounts: recipeCounts(state),
-    dayPreviews: dayPreviews(state),
-  })),
+export const menuListStream = menusStream.pipe(
+  // The counts and previews also need the entries, notes and recipes, so
+  // the menus show first, without them, rather than waiting
+  Stream.zipLatest(
+    Stream.concat(
+      Stream.make(undefined),
+      entriesStream.pipe(
+        Stream.zipLatest(notesStream),
+        Stream.zipLatest(recipesStream),
+      ),
+    ),
+  ),
+  Stream.map(([menus, rest]) => {
+    if (rest === undefined) return { menus: menus.all, details: undefined }
+    const [[entries, notes], recipes] = rest
+    const state = { menus, entries, notes, recipes }
+    return {
+      menus: menus.all,
+      details: {
+        recipeCounts: recipeCounts(state),
+        dayPreviews: dayPreviews(state),
+      },
+    }
+  }),
 )
 
 /** A menu with the entries and notes it shows, or none when it doesn't exist */
