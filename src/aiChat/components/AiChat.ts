@@ -30,16 +30,23 @@ import {
   X,
 } from "lucide"
 import { groceryCurrentList } from "../../groceries/services/currentList.ts"
-import * as Cell from "../../lib/Cell.ts"
 import { AppRoute } from "../../routes.ts"
 import { TimerList } from "../../timers/components/TimerList.ts"
 import { toast } from "../../toasts/services/toast.ts"
 import { AiChatSession } from "../services/AiChatService.ts"
 import {
   accept,
+  type Attachment,
+  attachments,
   attachmentType,
   pastedImages,
+  revoke,
 } from "../services/Attachments.ts"
+import {
+  chatEntryPopped,
+  leaveChatEntry,
+  pushChatEntry,
+} from "../services/chatHistory.ts"
 import { closeRequests } from "../services/closeRequests.ts"
 import { ChatMarkdown } from "./MarkdownView.ts"
 import { ToolActivityList } from "./ToolActivity.ts"
@@ -48,21 +55,6 @@ import { ToolActivityList } from "./ToolActivity.ts"
 // Attachments
 // -----------------------------------------------------------------------------
 
-interface Attachment {
-  readonly file: File
-  /** An object URL to preview an image with */
-  readonly previewUrl: string | undefined
-}
-// The files waiting to go with the next message. `File`s aren't plain data,
-// so they wait here rather than in the chat's Model.
-const attachments: Cell.Cell<ReadonlyArray<Attachment>> = Cell.of<
-  ReadonlyArray<Attachment>
->([])
-const revoke = (attachment: Attachment) => {
-  if (attachment.previewUrl !== undefined) {
-    URL.revokeObjectURL(attachment.previewUrl)
-  }
-}
 // -----------------------------------------------------------------------------
 // Sending
 // -----------------------------------------------------------------------------
@@ -174,6 +166,21 @@ export class ResumeAiChat extends Command.Service<ResumeAiChat>()(
     }),
   )
 }
+/** Pushes the chat's history entry, so Back closes it */
+export class PushChatEntry extends Command.Service<PushChatEntry>()(
+  "aiChat/PushChatEntry",
+) {
+  static readonly layer = this.toLayer(Effect.succeed(() => pushChatEntry))
+}
+/** Leaves the chat's history entry as it closes, stepping back over it */
+export class LeaveChatEntry extends Command.Service<LeaveChatEntry>()(
+  "aiChat/LeaveChatEntry",
+  { args: { back: Schema.Boolean } },
+) {
+  static readonly layer = this.toLayer(
+    Effect.succeed(({ back }) => leaveChatEntry({ back })),
+  )
+}
 /**
  * Opens a link from the chat in the app. The groceries page shows whichever
  * list this device last chose, so a link that names a list chooses it first.
@@ -245,6 +252,7 @@ export const AiChatMessage = UiSchema.TaggedEnum({
   ToggledToolCall: { id: Schema.String },
   ClickedLink: { href: Schema.String },
   ClickedHideKeyboard: {},
+  PoppedChatEntry: {},
 })
 type AiChatMessage = typeof AiChatMessage.Type
 
@@ -296,8 +304,13 @@ const AiChatNoDeps = Html.component({
     const open = () =>
       AsyncResult.isSuccess($.queries.status) && !$.queries.status.value.enabled
         ? $.run(Router.push(AppRoute, AppRoute.Settings()).pipe(Command.asNoop))
-        : $.evolve({ open: true }).run(focusInput)
-    const minimize = () => $.evolve({ open: false, returnFocus: true })
+        : $.evolve({ open: true }).run(focusInput).run(PushChatEntry.make())
+    // Closing steps back over the chat's history entry
+    const close = (returnFocus: boolean) =>
+      $.evolve({ open: false, returnFocus }).run(
+        LeaveChatEntry.make({ back: true }),
+      )
+    const minimize = () => close(true)
     const send = () => {
       const text = $.model.draft.trim()
       if (text === "") return $.model
@@ -308,8 +321,12 @@ const AiChatNoDeps = Html.component({
       PressedToggleShortcut: ({ repeat }) =>
         repeat ? $.model : $.model.open ? minimize() : open(),
       ClickedMinimize: minimize,
-      ClickedOverlay: () => $.evolve({ open: false, returnFocus: false }),
-      RequestedClose: () => $.evolve({ open: false, returnFocus: false }),
+      ClickedOverlay: () => close(false),
+      // Closed for a page opened elsewhere, which takes the chat's entry
+      RequestedClose: () =>
+        $.evolve({ open: false, returnFocus: false }).run(
+          LeaveChatEntry.make({ back: false }),
+        ),
       ClickedMaximize: () => $.evolve({ maximized: true }),
       ClickedRestoreSize: () => $.evolve({ maximized: false }),
       UpdatedDraft: ({ value }) => $.evolve({ draft: value }),
@@ -337,12 +354,15 @@ const AiChatNoDeps = Html.component({
           expandedToolCalls: (ids) =>
             ids.includes(id) ? ids.filter((open) => open !== id) : [...ids, id],
         }),
+      // The link's page replaces the chat's entry
       ClickedLink: ({ href }) =>
-        $.evolve({ open: false, returnFocus: false }).run(
-          OpenAiChatLink.make({ href }),
-        ),
+        $.evolve({ open: false, returnFocus: false })
+          .run(LeaveChatEntry.make({ back: false }))
+          .run(OpenAiChatLink.make({ href })),
       ClickedHideKeyboard: () =>
         $.run(HtmlCommand.Blur.make({ ref: ChatInput }).pipe(Command.asNoop)),
+      // Back closed the chat and stays on the page
+      PoppedChatEntry: () => $.evolve({ open: false, returnFocus: true }),
     })
   },
   subscriptions: ({ model }) => [
@@ -363,6 +383,11 @@ const AiChatNoDeps = Html.component({
           : undefined,
       { preventDefault: true },
     ),
+    model.open &&
+      Subscription.make(
+        "chatEntryPopped",
+        chatEntryPopped.pipe(Stream.map(() => AiChatMessage.PoppedChatEntry())),
+      ),
     model.open &&
       Subscription.make(
         "closeRequests",
@@ -444,6 +469,8 @@ export const AiChat = AiChatNoDeps.pipe(
       ClearAiChat.layer,
       ResumeAiChat.layer,
       OpenAiChatLink.layer,
+      PushChatEntry.layer,
+      LeaveChatEntry.layer,
     ),
   ),
 )
@@ -798,10 +825,14 @@ const PromptInput = (h: H, model: AiChatModel, state: PanelState) => {
               Icon(h, ChevronDown, { class: "size-4" }),
               "Hide keyboard",
             ),
+          // One submit button, as in the reference: while a reply comes in
+          // and nothing is typed, pressing it stops the reply instead
           state.stop
             ? submit
-                .attr("type", "button")
-                .on("click", AiChatMessage.ClickedStop())
+                .attr("type", "submit")
+                .on("click", AiChatMessage.ClickedStop(), {
+                  preventDefault: true,
+                })
                 .children(
                   Icon(h, Square, { class: "animate-pulse text-white" }),
                 )
