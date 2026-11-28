@@ -11,6 +11,7 @@ import { ArrowDownWideNarrow, Check, ChefHat, Search, X } from "lucide"
 import { RecipeTile } from "../recipes/components/Tiles.ts"
 import { recipeSortBySetting } from "../recipes/services/runtime.ts"
 import { AppRoute } from "../routes.ts"
+import { quickSearchShortcut } from "../recipes/components/QuickSearch.ts"
 
 export class SetRecipeSortBy extends Command.Service<SetRecipeSortBy>()(
   "recipes/SetRecipeSortBy",
@@ -22,12 +23,6 @@ export class SetRecipeSortBy extends Command.Service<SetRecipeSortBy>()(
 }
 
 const RecipesRoute = AppRoute.subset(["Recipes"])
-
-const isMac =
-  typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform)
-
-/** Where the quick search shortcut is told, for keyboards */
-export const quickSearchShortcut = isMac ? "⌘K" : "Ctrl K"
 
 export const RecipesPageMessage = UiSchema.TaggedEnum({
   ChangedSearch: { text: Schema.String },

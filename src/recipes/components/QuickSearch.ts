@@ -5,18 +5,14 @@ import { SearchRecipes } from "#queries/recipes/SearchRecipes"
 import { Command, Component, Router, UiSchema } from "@effect/ui"
 import { Combobox, Dialog } from "@effect/ui-kit"
 import { Html, HtmlSubscription } from "@effect/ui/html"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { ChefHat, Search } from "lucide"
+import { requestChatClose } from "../../aiChat/services/closeRequests.ts"
 import { cn } from "../../lib/utils.ts"
 import { AppRoute } from "../../routes.ts"
 import { recipeMeta } from "./Tiles.ts"
 
-// -----------------------------------------------------------------------------
-// Closing from elsewhere
-// -----------------------------------------------------------------------------
-
-const closeListeners = new Set<() => void>()
 /**
  * Closes the chat, keeping its draft and conversation, such as when the quick
  * search opens a page the chat would cover.
@@ -24,9 +20,7 @@ const closeListeners = new Set<() => void>()
 export class CloseAiChat extends Command.Service<CloseAiChat>()(
   "aiChat/CloseAiChat",
 ) {
-  static readonly layer = this.toLayer(() =>
-    Effect.sync(() => closeListeners.forEach((listener) => listener())),
-  )
+  static readonly layer = this.toLayer(() => requestChatClose)
 }
 
 // ⌘K on Apple keyboards, Ctrl+K elsewhere. Ctrl+K on a Mac deletes to the
