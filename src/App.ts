@@ -7,7 +7,20 @@ import { Icon } from "./components/Icon"
 import { Toaster } from "./components/Toaster"
 import { buttonClass } from "./components/ui/button"
 import { NotFoundPage } from "./pages/NotFoundPage"
+import { AiChat } from "./AiChat"
+import { DatabaseBlocked } from "./components/DatabaseBlocked"
+import { GroceriesPage } from "./pages/GroceriesPage"
+import { ImportPage } from "./pages/ImportPage"
+import { MenuPage } from "./pages/MenuPage"
+import { MenusPage } from "./pages/MenusPage"
+import { PlanPage } from "./pages/PlanPage"
+import { RecipeFormPage } from "./pages/RecipeFormPage"
+import { RecipePage } from "./pages/RecipePage"
 import { RecipesPage } from "./pages/RecipesPage"
+import { AddRecipeButton } from "./Recipes/AddRecipeButton"
+import { SettingsPage } from "./pages/SettingsPage"
+import { QuickSearch } from "./QuickSearch"
+import { JoinLinkPrompt } from "./Sync/JoinLinkPrompt"
 import { AppRoute } from "./routes"
 
 type Tab = "Recipes" | "Groceries" | "Plan" | "Menus"
@@ -146,6 +159,7 @@ export const App = Html.component({
                   )
                   .on("click", AppMessage.ClickedSettings())
                   .children(Icon(h, Settings)),
+                AddRecipeButton(h, { key: "add-recipe" }),
               ),
             ),
         ),
@@ -163,19 +177,28 @@ export const App = Html.component({
             AppRoute.match(model.route, {
               Recipes: (route) =>
                 RecipesPage(h, { key: "recipes", props: { route } }),
-              Recipe: () => NotFoundPage(h, { key: "todo" }),
-              AddRecipe: () => NotFoundPage(h, { key: "todo" }),
-              EditRecipe: () => NotFoundPage(h, { key: "todo" }),
-              Import: () => NotFoundPage(h, { key: "todo" }),
-              Groceries: () => NotFoundPage(h, { key: "todo" }),
-              Plan: () => NotFoundPage(h, { key: "todo" }),
-              Menus: () => NotFoundPage(h, { key: "todo" }),
-              Menu: () => NotFoundPage(h, { key: "todo" }),
-              Settings: () => NotFoundPage(h, { key: "todo" }),
+              Recipe: ({ params }) =>
+                RecipePage(h, { key: "recipe", props: { id: params.id } }),
+              AddRecipe: () =>
+                RecipeFormPage(h, { key: "add", props: { id: undefined } }),
+              EditRecipe: ({ params }) =>
+                RecipeFormPage(h, { key: "edit", props: { id: params.id } }),
+              Import: (route) =>
+                ImportPage(h, { key: "import", props: { route } }),
+              Groceries: () => GroceriesPage(h, { key: "groceries" }),
+              Plan: () => PlanPage(h, { key: "plan" }),
+              Menus: () => MenusPage(h, { key: "menus" }),
+              Menu: ({ params }) =>
+                MenuPage(h, { key: "menu", props: { id: params.id } }),
+              Settings: () => SettingsPage(h, { key: "settings" }),
               NotFound: () => NotFoundPage(h, { key: "not-found" }),
             }),
           ),
         Toaster(h, { key: "toaster" }),
+        QuickSearch(h, { key: "quick-search" }),
+        AiChat(h, { key: "ai-chat" }),
+        JoinLinkPrompt(h, { key: "join-link" }),
+        DatabaseBlocked(h, { key: "database-blocked" }),
       ),
       // Bottom tab bar, phones only
       h.nav
