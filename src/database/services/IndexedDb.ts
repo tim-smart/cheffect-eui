@@ -9,6 +9,7 @@ import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
+import * as Scheduler from "effect/Scheduler"
 import {
   AiChatTurnsTable,
   AiMemoryEntriesTable,
@@ -218,9 +219,17 @@ export const layerIndexedDb: Layer.Layer<
 > = Layer.effect(
   IndexedDbDatabase.IndexedDbDatabase,
   Effect.gen(function* () {
+    // The migrations run inside the upgrade's transaction, which commits
+    // once a task passes with nothing asked of it. The page's scheduler
+    // slices work into tasks, so on a slow first load a migration could be
+    // cut off; Effect's own scheduler keeps it within the transaction.
     const open = Layer.build(layerDatabase).pipe(
       Effect.map((context) =>
         Context.get(context, IndexedDbDatabase.IndexedDbDatabase),
+      ),
+      Effect.provideService(
+        Scheduler.Scheduler,
+        new Scheduler.MixedScheduler(),
       ),
     )
 
