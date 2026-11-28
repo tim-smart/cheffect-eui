@@ -317,6 +317,35 @@ export class ExportRecipe extends Command.Service<ExportRecipe>()(
 }
 
 const StepRef = Html.ref("RecipeStep", "div")
+const RatingStarRef = Html.ref("RecipeRatingStar", "button")
+
+const storedRating = (recipe: Recipe | null): number =>
+  recipe === null || recipe.rating === null ? 0 : Math.round(recipe.rating)
+
+/**
+ * The rating as shown, 0 for none: what was chosen here until the stored
+ * rating moves on from the one it replaced, then the stored one
+ */
+const shownRating = (
+  chosen: { readonly rating: number; readonly over: number } | null,
+  recipe: Recipe | null,
+): number => {
+  const stored = storedRating(recipe)
+  return chosen !== null && stored === chosen.over ? chosen.rating : stored
+}
+
+/** Remembers a choice over what's stored now, without losing an earlier one */
+const chose = (
+  chosen: { readonly rating: number; readonly over: number } | null,
+  recipe: Recipe | null,
+  rating: number,
+) => {
+  const stored = storedRating(recipe)
+  return {
+    rating,
+    over: chosen !== null && stored === chosen.over ? chosen.over : stored,
+  }
+}
 
 const OPTIONS_ANCHOR = "recipe-options-anchor"
 
@@ -380,6 +409,12 @@ export const RecipePageModel = Schema.Struct({
   scaleText: Schema.String,
   /** The star under the pointer, previewed before it's pressed */
   hoveredRating: Schema.NullOr(Schema.Int),
+  // The rating last chosen here and the stored one it replaced, so the row
+  // shows the choice at once and the stored rating once it has changed;
+  // 0 is no rating
+  chosenRating: Schema.NullOr(
+    Schema.Struct({ rating: Schema.Int, over: Schema.Int }),
+  ),
   /** The photo that has loaded, so it fades in, and one that failed to */
   loadedImage: Schema.NullOr(Schema.String),
   failedImage: Schema.NullOr(Schema.String),
@@ -406,6 +441,7 @@ export const RecipePageMessage = UiSchema.TaggedEnum({
   PressedStepKey: { key: StepKey },
   ClickedDuration: { durationMs: Schema.Finite, label: Schema.String },
   PressedRating: { rating: Schema.Int },
+  KeyedRating: { rating: Schema.Int },
   HoveredRating: { rating: Schema.NullOr(Schema.Int) },
   ClickedToggleOriginal: {},
   ClickedSaveEdits: {},
@@ -414,6 +450,14 @@ export const RecipePageMessage = UiSchema.TaggedEnum({
   PickedModifiedMenuItem: { value: Schema.String },
 })
 const Message = RecipePageMessage
+
+// Whether focus is on something that handles the arrows and Space itself. The
+// key's payload has no target, and a keydown's target is the focused element,
+// so this reads it as the key goes down.
+const focusHandlesKeys = () =>
+  document.activeElement?.closest(
+    "input, textarea, select, button, a[href], [contenteditable], [role=menu], [role=dialog], dialog",
+  ) != null
 
 export const RecipePageNoDeps = Html.component({
   name: "RecipePage",
@@ -453,6 +497,7 @@ export const RecipePageNoDeps = Html.component({
     modifiedMenuOpen: false,
     scaleText: "1",
     hoveredRating: null,
+    chosenRating: null,
     loadedImage: null,
     failedImage: null,
   }),
@@ -546,16 +591,29 @@ export const RecipePageNoDeps = Html.component({
       $.run(StartTimer.make({ durationMs, label })),
     PressedRating: ($, { rating }) => {
       const recipe = currentRecipe($.queries.recipe)
-      const current =
-        recipe?.rating === null || recipe === null
-          ? null
-          : Math.round(recipe.rating)
       // Pressing the chosen star clears the rating
-      const next = rating === current ? null : rating
-      return $.evolve({ hoveredRating: null }).run(
-        RateRecipe.make({ id: $.props.id, rating: next }),
+      const next =
+        rating === shownRating($.model.chosenRating, recipe) ? 0 : rating
+      return $.evolve({
+        hoveredRating: null,
+        chosenRating: chose($.model.chosenRating, recipe, next),
+      }).run(
+        RateRecipe.make({ id: $.props.id, rating: next === 0 ? null : next }),
       )
     },
+    // A key chooses a star and never clears one; focus follows it
+    KeyedRating: ($, { rating }) =>
+      $.evolve({
+        hoveredRating: null,
+        chosenRating: chose(
+          $.model.chosenRating,
+          currentRecipe($.queries.recipe),
+          rating,
+        ),
+      }).run(
+        RateRecipe.make({ id: $.props.id, rating }),
+        HtmlCommand.focus(RatingStarRef.at(rating), () => Component.noop),
+      ),
     HoveredRating: ($, { rating }) => $.evolve({ hoveredRating: rating }),
     ClickedToggleOriginal: ($) =>
       $.run(ToggleShowOriginalRecipe.make({ id: $.props.id })),
@@ -577,13 +635,20 @@ export const RecipePageNoDeps = Html.component({
   },
   subscriptions: ({ queries }) => [
     // Arrows and Space move between steps while reading. They stay out of
-    // the way of fields, open menus and dialogs, and keys something on the
-    // page already handled
+    // the way of anything that handles keys itself: a focused button (Space
+    // clicks it), a field, a link, an open menu or dialog, and keys something
+    // on the page already handled
     currentRecipe(queries.recipe) !== null &&
       HtmlSubscription.onDocument(
         "keydown",
         ({ key, editable, modal, defaultPrevented, ctrl, meta, alt }) =>
-          editable || modal || defaultPrevented || ctrl || meta || alt
+          editable ||
+          modal ||
+          defaultPrevented ||
+          ctrl ||
+          meta ||
+          alt ||
+          focusHandlesKeys()
             ? undefined
             : key === "ArrowUp"
               ? Message.PressedStepKey({ key: "previous" })
@@ -758,10 +823,11 @@ export const RecipePageNoDeps = Html.component({
           .children(value),
       )
 
-    const rating = recipe.rating === null ? null : Math.round(recipe.rating)
-    const shownRating = model.hoveredRating ?? rating ?? 0
+    const shown = shownRating(model.chosenRating, recipe)
+    const rating = shown === 0 ? null : shown
+    const filledStars = model.hoveredRating ?? shown
     // Rated in place: a press on a star saves it, a press on the chosen star
-    // clears it. The stars sit edge to edge, so a tap between two still
+    // clears it, and the arrow keys, Home and End choose one. The stars sit edge to edge, so a tap between two still
     // lands on one, and reach above and below the row without pushing it
     // apart
     const ratingRow = h.div
@@ -778,33 +844,39 @@ export const RecipePageNoDeps = Html.component({
               "aria-checked": rating === i ? "true" : "false",
               "aria-label": i + " of 5",
               tabindex: (rating ?? 1) === i ? "0" : "-1",
-              "data-active": i <= shownRating ? "true" : "false",
+              "data-active": i <= filledStars ? "true" : "false",
             })
             .class(
               "rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               "-my-1.5 flex h-9 w-5 -translate-y-px items-center justify-center p-0 pointer-coarse:w-[26px] md:translate-y-0 text-muted-foreground transition-[color,scale] duration-150 motion-safe:active:scale-90 data-[active=true]:text-primary",
             )
+            .ref(RatingStarRef.at(i))
             .on("click", Message.PressedRating({ rating: i }))
             .on("mouseenter", Message.HoveredRating({ rating: i }))
             .on(
               "keydown",
               ({ key }) =>
-                key === "ArrowRight" || key === "ArrowUp"
-                  ? Message.PressedRating({
+                // as in any radio group, Right and Down go to the next star
+                key === "ArrowRight" || key === "ArrowDown"
+                  ? Message.KeyedRating({
                       rating: Math.min(5, (rating ?? 0) + 1),
                     })
-                  : key === "ArrowLeft" || key === "ArrowDown"
-                    ? Message.PressedRating({
+                  : key === "ArrowLeft" || key === "ArrowUp"
+                    ? Message.KeyedRating({
                         rating: Math.max(1, (rating ?? 2) - 1),
                       })
-                    : undefined,
+                    : key === "Home"
+                      ? Message.KeyedRating({ rating: 1 })
+                      : key === "End"
+                        ? Message.KeyedRating({ rating: 5 })
+                        : undefined,
               { preventDefault: true },
             )
             .children(
               Icon(h, Star, {
                 class: cn(
                   "size-[17px] transition-colors duration-200 cursor-pointer",
-                  i <= shownRating && "fill-current",
+                  i <= filledStars && "fill-current",
                 ),
               }),
             ),
