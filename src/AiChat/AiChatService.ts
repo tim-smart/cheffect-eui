@@ -3,30 +3,26 @@ import * as Effect from "effect/Effect"
 import * as AiChat from "effect/ai/Chat"
 import * as Stream from "effect/Stream"
 import { OpenAiClient, OpenAiLanguageModel } from "@effect/ai-openai"
-import * as Atom from "effect/reactivity/Atom"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
+import * as Cell from "@/lib/Cell"
 import * as Layer from "effect/Layer"
 import { openAiClientLayer } from "@/services/AiHelpers"
 import { pipe } from "effect"
 import * as Array from "effect/Array"
 import * as AiResponse from "effect/ai/Response"
+import * as Queue from "effect/Queue"
 import * as Ref from "effect/Ref"
 import { currentLocation } from "@/lib/navigation"
-import { groceryItemsAtom } from "@/Groceries/atoms"
+import { groceryCurrentList } from "@/Groceries/currentList"
 import { GroceryRepo } from "@/Groceries/Repo"
 import {
   addGroceryItems,
   type GroceryItemWrite,
   writeGroceryItems,
-  groceriesRuntime,
 } from "@/Groceries/runtime"
-import { mealPlanEntriesAtom } from "@/MealPlan/atoms"
+import { adjustWeek, viewedWeek, weekStream } from "@/MealPlan/mealPlan"
 import { latestNoteByDay, MealPlanRepo } from "@/MealPlan/Repo"
-import { mealPlanRuntime } from "@/MealPlan/runtime"
-import { menuByIdAtom } from "@/Menus/atoms"
+import { menuByIdStream } from "@/Menus/menus"
 import { MenuRepo } from "@/Menus/Repo"
-import { menusRuntime } from "@/Menus/runtime"
 import { MenuEntry } from "@/domain/MenuEntry"
 import { MenuDayNote } from "@/domain/MenuDayNote"
 import {
@@ -51,9 +47,13 @@ import type * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import type { QueryBuilder } from "@/IndexedDb"
 import * as DateTime from "effect/DateTime"
 import { aiChatModel, aiCountry, mealPlanWeekStart } from "@/Settings"
-import { recipeForDisplayAtom, recipeSelectedStep } from "@/Recipes/atoms"
-import { assistantRecipes } from "@/Recipes/runtime"
+import {
+  assistantRecipes,
+  recipeForDisplayStream,
+  recipeSelectedStep,
+} from "@/Recipes/runtime"
 import { RecipeRepo } from "@/Recipes/Repo"
+import { SettingsRepo } from "@/Settings/Repo"
 import { RecipeExtractJobRepo } from "@/RecipeExtractJobs/Repo"
 import { generateUuidBytes, uuidString } from "@/lib/Id"
 import { type EventPayload, writeEvent, writeEvents } from "@/EventLog"
@@ -68,7 +68,6 @@ import { attachmentType, inlineTextFiles } from "./Attachments"
 import { AiChatTurnEvent, AiMemoryEntryEvent } from "./Events"
 import { inactiveAt, isInactive, resumeTurn } from "./Inactivity"
 import { AiChatRepo } from "./Repo"
-import { aiChatRuntime } from "./runtime"
 import { Timer, TimerId } from "@/domain/Timer"
 import { TimerEvent } from "@/Timers/Events"
 import { RecipeEvent, recipeIngredientScale } from "@/Recipes/Events"
@@ -88,8 +87,8 @@ import {
 
 const ToolkitLayer = toolkit.toLayer(
   Effect.gen(function* () {
-    const registry = yield* AtomRegistry.AtomRegistry
     const recipes = yield* RecipeRepo
+    const settings = yield* Effect.context<SettingsRepo>()
     const shown = yield* assistantRecipes
     const mealPlan = yield* MealPlanRepo
     const menus = yield* MenuRepo
@@ -397,10 +396,10 @@ const ToolkitLayer = toolkit.toLayer(
           DateTime.startOf("week"),
           DateTime.removeTime,
         )
-        const weekStartsOn = registry.get(mealPlanWeekStart.atom).pipe(
-          AsyncResult.value,
-          Option.flatten,
-          Option.getOrElse(() => 0 as const),
+        const weekStartsOn = yield* mealPlanWeekStart.get.pipe(
+          Effect.map(Option.getOrElse(() => 0 as const)),
+          Effect.provideContext(settings),
+          Effect.orElseSucceed(() => 0 as const),
         )
         const startDay = DateTime.add(thisWeek, {
           days: today < weekStartsOn ? weekStartsOn - 7 : weekStartsOn,
@@ -566,8 +565,22 @@ class AiChatService extends Context.Service<AiChatService>()(
   "cheffect/AiChat/AiChatService",
   {
     make: Effect.gen(function* () {
-      const registry = yield* AtomRegistry.AtomRegistry
       const repo = yield* AiChatRepo
+      const reads = yield* Effect.context<
+        SettingsRepo | RecipeRepo | GroceryRepo | MealPlanRepo | MenuRepo
+      >()
+      const first = <A, E>(
+        stream: Stream.Stream<
+          A,
+          E,
+          SettingsRepo | RecipeRepo | GroceryRepo | MealPlanRepo | MenuRepo
+        >,
+      ) =>
+        Stream.runHead(stream).pipe(
+          Effect.map(Option.getOrThrow),
+          Effect.provideContext(reads),
+          Effect.orDie,
+        )
       const context = yield* Effect.context<
         EventLog.EventLog | QueryBuilder | IndexedDb.IndexedDb
       >()
@@ -633,14 +646,17 @@ ${entry.content}`,
 
         const location = currentLocation()
         let currentTimeAndCountry = `The users local time is: ${new Date().toLocaleString()}. **Ignore any other sources of date and time.**`
-        const country = yield* Atom.getResult(aiCountry.atom)
+        const country = yield* aiCountry.get.pipe(
+          Effect.provideContext(reads),
+          Effect.orElseSucceed(Option.none),
+        )
         if (Option.isSome(country)) {
           currentTimeAndCountry += ` The user is located in ${country.value}. All ingredient units should be provided in the measurement system commonly used in that country.`
         }
 
         const viewedRecipe = location.pathname.startsWith("/recipes/")
-          ? yield* Atom.getResult(
-              recipeForDisplayAtom(location.pathname.split("/")[2]),
+          ? yield* first(
+              recipeForDisplayStream(location.pathname.split("/")[2]!),
             )
           : Option.none()
 
@@ -652,7 +668,7 @@ The user is currently browsing the a list of their recipes.
 ${currentTimeAndCountry}`
         } else if (Option.isSome(viewedRecipe)) {
           const { original, resolved: recipe, isModified } = viewedRecipe.value
-          const selectedStep = registry.get(recipeSelectedStep(recipe.idString))
+          const selectedStep = recipeSelectedStep(recipe.idString)
           const edits = !isModified
             ? ""
             : recipe === original
@@ -691,7 +707,9 @@ When converting ingredient units, **do not** change the following units:
 - cups
 `
         } else if (location.pathname === "/groceries") {
-          const items = yield* Atom.getResult(groceryItemsAtom)
+          const items = yield* GroceryRepo.use((repo) =>
+            repo.list(groceryCurrentList.current()),
+          ).pipe(Effect.provideContext(reads), Effect.orDie)
           return `${baseSystemPrompt}${memoryPrompt}
 
 ${currentTimeAndCountry}
@@ -700,7 +718,14 @@ The user is currently viewing their grocery list. Here are the items on their gr
 
 ${GroceryItem.toXml(items)}`
         } else if (location.pathname === "/plan") {
-          const entries = yield* Atom.getResult(mealPlanEntriesAtom)
+          const weekStartsOn = yield* mealPlanWeekStart.get.pipe(
+            Effect.map(Option.getOrElse(() => 0 as const)),
+            Effect.provideContext(reads),
+            Effect.orElseSucceed(() => 0 as const),
+          )
+          const { entries } = yield* first(
+            weekStream(adjustWeek(viewedWeek.get(), weekStartsOn)),
+          )
           return `${baseSystemPrompt}${memoryPrompt}
 
 ${currentTimeAndCountry}
@@ -716,7 +741,7 @@ The user is currently browsing their list of menus.
 ${currentTimeAndCountry}`
         } else if (location.pathname.startsWith("/menus/")) {
           const id = location.pathname.split("/")[2]
-          const found = yield* Atom.getResult(menuByIdAtom(id))
+          const found = yield* first(menuByIdStream(id!))
           if (Option.isSome(found)) {
             const { menu, entries } = found.value
             return `${baseSystemPrompt}${memoryPrompt}
@@ -746,20 +771,20 @@ ${MenuEntry.toXml(entries)}`
         })),
       )
       const chat = yield* AiChat.fromPrompt(initial.history)
-      registry.set(currentPromptAtom, yield* Ref.get(chat.history))
+      currentPrompt.set(yield* Ref.get(chat.history))
       let sending = false
 
       // The chat was last used at its latest turn, resumes included, so a
       // resume on another device brings the chat back here too.
       let lastTurnAt = initial.lastTurnAt
-      const updateLastActive = () => registry.set(lastActiveAtom, lastTurnAt)
+      const updateLastActive = () => lastActive.set(lastTurnAt)
       updateLastActive()
 
       yield* repo.conversationStream.pipe(
         Stream.runForEach((conversation) =>
           Effect.gen(function* () {
             yield* Ref.set(chat.history, conversation.history)
-            if (!sending) registry.set(currentPromptAtom, conversation.history)
+            if (!sending) currentPrompt.set(conversation.history)
             lastTurnAt = conversation.lastTurnAt
             updateLastActive()
           }),
@@ -776,7 +801,7 @@ ${MenuEntry.toXml(entries)}`
       let shown = Prompt.empty
       const show = (prompt: Prompt.Prompt) => {
         shown = prompt
-        registry.set(currentPromptAtom, prompt)
+        currentPrompt.set(prompt)
       }
 
       const saveTurn = Effect.gen(function* () {
@@ -804,7 +829,10 @@ ${MenuEntry.toXml(entries)}`
         }) {
           const client = yield* OpenAiClient.OpenAiClient
           const modelString = Option.getOrElse(
-            yield* Atom.getResult(aiChatModel.atom),
+            yield* aiChatModel.get.pipe(
+              Effect.provideContext(reads),
+              Effect.orElseSucceed(Option.none),
+            ),
             () => "gpt-6-sol",
           )
           const model = yield* OpenAiLanguageModel.make({
@@ -911,72 +939,89 @@ ${MenuEntry.toXml(entries)}`
   )
 }
 
-const runtime = Atom.runtime((get) =>
-  AiChatService.layer.pipe(
-    Layer.provide([
-      get(aiChatRuntime.layer),
-      get(mealPlanRuntime.layer),
-      get(menusRuntime.layer),
-      get(groceriesRuntime.layer),
-    ]),
-  ),
-).pipe(Atom.keepAlive)
+/** The conversation as shown, the reply streaming in included */
+export const currentPrompt: Cell.Cell<Prompt.Prompt> = Cell.of(Prompt.empty)
 
-export const currentPromptAtom = Atom.make<Prompt.Prompt>(Prompt.empty).pipe(
-  Atom.keepAlive,
-)
+/** When the chat was last used, on any device: its latest turn */
+export const lastActive: Cell.Cell<number | undefined> = Cell.of<
+  number | undefined
+>(undefined)
 
-// When the chat was last used, on any device: its latest turn.
-export const lastActiveAtom = Atom.make<number | undefined>(undefined).pipe(
-  Atom.keepAlive,
-)
-
-// Whether the chat has gone inactive. It turns over on a timer, and is checked
-// again whenever the page comes back into view, as timers can stall while a
-// device sleeps.
-export const isInactiveAtom = Atom.make((get) => {
-  const lastActive = get(lastActiveAtom)
-  if (lastActive === undefined) return false
-  const onVisible = () => {
-    if (document.visibilityState === "visible") get.refreshSelf()
-  }
-  document.addEventListener("visibilitychange", onVisible)
-  get.addFinalizer(() =>
-    document.removeEventListener("visibilitychange", onVisible),
+/** Whether the chat has gone inactive, then every change. It turns over on a
+ * timer, and is checked again whenever the page comes back into view, as
+ * timers can stall while a device sleeps. */
+export const isInactiveChanges: Stream.Stream<boolean> =
+  lastActive.changes.pipe(
+    Stream.switchMap((at) => {
+      if (at === undefined) return Stream.make(false)
+      const check = Effect.sync(() => inactiveAt(at) - Date.now() <= 0)
+      const visible = Stream.callback<void>((queue) =>
+        Effect.acquireRelease(
+          Effect.sync(() => {
+            const onVisible = () => {
+              if (document.visibilityState === "visible") {
+                Queue.offerUnsafe(queue, undefined)
+              }
+            }
+            document.addEventListener("visibilitychange", onVisible)
+            return onVisible
+          }),
+          (onVisible) =>
+            Effect.sync(() =>
+              document.removeEventListener("visibilitychange", onVisible),
+            ),
+        ),
+      )
+      const timer = Stream.fromEffect(
+        Effect.suspend(() =>
+          Effect.sleep(Math.max(0, inactiveAt(at) - Date.now())),
+        ),
+      )
+      return Stream.merge(visible, timer).pipe(
+        Stream.prepend([undefined]),
+        Stream.mapEffect(() => check),
+      )
+    }),
+    Stream.changes,
   )
-  const remaining = inactiveAt(lastActive) - Date.now()
-  if (remaining <= 0) return true
-  const timer = setTimeout(() => get.setSelf(true), remaining)
-  get.addFinalizer(() => clearTimeout(timer))
-  return false
-})
 
-export const sendAtom = runtime.fn<{
-  readonly text: string
-  readonly files: FileList | null
-}>()(
-  Effect.fnUntraced(function* (message, get) {
-    const ai = yield* AiChatService
-    // Resolve settings per send. Making them runtime dependencies replays the
-    // function atom's last message whenever a setting changes.
-    return yield* ai.send(message).pipe(Effect.provide(get(openAiClientLayer)))
-  }),
-)
-
-export const clearAtom = runtime.fn<void>()(
-  Effect.fnUntraced(function* (_, get) {
-    const ai = yield* AiChatService
-    yield* ai.clear
-    get.set(currentPromptAtom, Prompt.empty)
-  }),
-)
-
-export const resumeAtom = runtime.fn<void>()(
-  Effect.fnUntraced(function* () {
-    const ai = yield* AiChatService
-    yield* ai.resume
-  }),
-)
+/**
+ * The chat, for the life of the app. `send` reads the OpenAI settings per
+ * message, so a changed key or model applies to the next one.
+ */
+export class AiChatSession extends Context.Service<
+  AiChatSession,
+  {
+    readonly send: (message: {
+      readonly text: string
+      readonly files: FileList | null
+    }) => Effect.Effect<void, unknown>
+    readonly clear: Effect.Effect<void, unknown>
+    readonly resume: Effect.Effect<void, unknown>
+  }
+>()("cheffect/AiChat/AiChatSession") {
+  static readonly layer = Layer.effect(
+    AiChatSession,
+    Effect.gen(function* () {
+      const ai = yield* AiChatService
+      const settings = yield* Effect.context<SettingsRepo>()
+      return AiChatSession.of({
+        send: (message) =>
+          ai
+            .send(message)
+            .pipe(
+              Effect.provide(openAiClientLayer),
+              Effect.provideContext(settings),
+            ),
+        clear: Effect.andThen(
+          ai.clear,
+          Effect.sync(() => currentPrompt.set(Prompt.empty)),
+        ),
+        resume: ai.resume,
+      })
+    }),
+  ).pipe(Layer.provide(AiChatService.layer))
+}
 
 export const isVisualMessage = (
   message: Prompt.Message,

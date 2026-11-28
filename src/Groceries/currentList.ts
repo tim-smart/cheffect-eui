@@ -1,11 +1,8 @@
 import * as Schema from "effect/Schema"
-import * as Atom from "effect/reactivity/Atom"
-import { kvsRuntime } from "@/lib/atom"
+import * as LocalSetting from "@/lib/LocalSetting"
 
-// The grocery list this device is showing; `null` is the default list. Per
-// device and synchronous, since it drives a controlled input.
-export const groceryCurrentListAtom = Atom.kvs({
-  runtime: kvsRuntime,
+// The grocery list this device is showing; `null` is the default list.
+export const groceryCurrentList = LocalSetting.make({
   key: "cheffect:groceryCurrentList",
   schema: Schema.NullOr(Schema.String),
   defaultValue: () => null,

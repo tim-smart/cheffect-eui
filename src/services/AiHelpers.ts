@@ -19,65 +19,62 @@ import {
   GroceryListChanges,
 } from "@/domain/GroceryItem"
 import * as DateTime from "effect/DateTime"
-import * as Atom from "effect/reactivity/Atom"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
+import * as Stream from "effect/Stream"
 import { openAiApiKey, openAiApiUrl, openAiModel } from "@/Settings"
-import { importServerUrlAtom } from "@/EventLog"
+import { importServerUrl } from "@/EventLog"
 import * as Option from "effect/Option"
 import * as HttpClient from "effect/http/HttpClient"
 import * as Schedule from "effect/Schedule"
-import { constTrue } from "effect/Function"
 import * as Prompt from "effect/ai/Prompt"
 import * as Schema from "effect/Schema"
 
-export const isAiEnabledResultAtom = Atom.make((get) =>
-  AsyncResult.map(get(openAiApiKey.atom), Option.isSome),
-)
-export const isAiEnabledAtom = Atom.make((get) =>
-  get(openAiApiKey.atom).pipe(
-    AsyncResult.map(Option.isSome),
-    AsyncResult.getOrElse(constTrue),
-  ),
+/** Whether an OpenAI API key is set, then every change */
+export const isAiEnabledChanges = openAiApiKey.changes.pipe(
+  Stream.map(Option.isSome),
+  Stream.changes,
 )
 
-export const openAiClientLayer = Atom.make((get) => {
-  const apiKeyOption = AsyncResult.value(get(openAiApiKey.atom)).pipe(
-    Option.flatten,
-  )
-  const modelOption = AsyncResult.value(get(openAiModel.atom)).pipe(
-    Option.flatten,
-  )
-  const apiUrl = AsyncResult.value(get(openAiApiUrl.atom)).pipe(
-    Option.flatten,
-    Option.getOrUndefined,
-  )
-  if (Option.isNone(apiKeyOption) || Option.isNone(modelOption)) {
-    return Layer.effect(OpenAiClient.OpenAiClient, Effect.never).pipe(
-      Layer.merge(Layer.effect(LanguageModel.LanguageModel, Effect.never)),
+/** Whether an OpenAI API key is set */
+export const isAiEnabled = Effect.map(openAiApiKey.get, Option.isSome)
+
+/**
+ * The OpenAI client and language model, from the settings as they are when
+ * the Layer is built. Provide it per run, so a changed key or model applies
+ * to the next one without a reload. Without a key, using it waits forever.
+ */
+export const openAiClientLayer = Layer.unwrap(
+  Effect.gen(function* () {
+    const apiKeyOption = yield* openAiApiKey.get
+    const modelOption = yield* openAiModel.get
+    const apiUrl = Option.getOrUndefined(yield* openAiApiUrl.get)
+    if (Option.isNone(apiKeyOption) || Option.isNone(modelOption)) {
+      return Layer.effect(OpenAiClient.OpenAiClient, Effect.never).pipe(
+        Layer.merge(Layer.effect(LanguageModel.LanguageModel, Effect.never)),
+      )
+    }
+    return OpenAiLanguageModel.model(modelOption.value, {
+      reasoning: { effort: "medium" },
+    }).pipe(
+      Layer.provideMerge(
+        OpenAiClient.layer({
+          apiKey: apiKeyOption.value,
+          apiUrl,
+          transformClient: HttpClient.retryTransient({
+            schedule: Schedule.min([
+              Schedule.exponential(500, 1.5),
+              Schedule.spaced(10_000),
+            ]),
+          }),
+        }).pipe(Layer.provide(FetchHttpClient.layer)),
+      ),
     )
-  }
-  return OpenAiLanguageModel.model(modelOption.value, {
-    reasoning: { effort: "medium" },
-  }).pipe(
-    Layer.provideMerge(
-      OpenAiClient.layer({
-        apiKey: apiKeyOption.value,
-        apiUrl,
-        transformClient: HttpClient.retryTransient({
-          schedule: Schedule.min([
-            Schedule.exponential(500, 1.5),
-            Schedule.spaced(10_000),
-          ]),
-        }),
-      }).pipe(Layer.provide(FetchHttpClient.layer)),
-    ),
-  )
-})
+  }).pipe(Effect.orDie),
+)
 
-// Rebuilt when the sync server or its import checkbox changes, so the next
+// Built from the sync server and its import checkbox as they are, so the next
 // import uses them without a reload.
-const pageFetcherLayer = Atom.make((get) =>
-  PageFetcher.layer(get(importServerUrlAtom)),
+const pageFetcherLayer = Layer.unwrap(
+  Effect.map(importServerUrl, (url) => PageFetcher.layer(url)),
 )
 
 const jsonLdPrompt = `Convert the provided schema.org Recipe, given as JSON, into the recipe format.
@@ -334,18 +331,14 @@ ${encodeGroceryItemListXml(items)}
       convertIngredients,
     } as const
   }),
-}) {
-  static runtime = Atom.runtime((get) =>
-    get(aiHelpersLayer).pipe(Layer.provideMerge(get(openAiClientLayer))),
-  )
-}
+}) {}
 
-// A new layer whenever the fetcher or the model changes. Runtimes in a registry
-// share layers by identity, so a single `AiHelpers` layer would keep the
-// service built with the old fetcher for as long as any runtime holds it.
-export const aiHelpersLayer = Atom.make((get) =>
-  Layer.effect(AiHelpers, AiHelpers.make).pipe(
-    Layer.provide(get(pageFetcherLayer)),
-    Layer.provide(get(openAiClientLayer)),
-  ),
+/**
+ * The AI helpers with the settings as they are now. Provide it per run, as
+ * `Effect.provide(aiHelpersLayer)`, so changed settings apply to the next
+ * run.
+ */
+export const aiHelpersLayer = Layer.effect(AiHelpers, AiHelpers.make).pipe(
+  Layer.provide(pageFetcherLayer),
+  Layer.provideMerge(openAiClientLayer),
 )

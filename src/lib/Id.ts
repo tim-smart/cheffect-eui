@@ -1,7 +1,6 @@
 import * as Schema from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Model from "effect/schema/Model"
-import * as Atom from "effect/reactivity/Atom"
 
 // Entity ids are UUID bytes inside the app and canonical lowercase
 // `8-4-4-4-12` strings at every edge: routes, AI tool schemas, export files,
@@ -77,15 +76,6 @@ export const UuidFromString = <
       }),
     ),
   )
-
-// An `Atom.family` that takes the string form and hands the factory the id,
-// so two lookups of the same id share one atom.
-export const familyById =
-  <Id extends Uint8Array>(fromString: Schema.Codec<Id, string>) =>
-  <T extends object>(f: (id: Id) => T): ((id: string) => T) => {
-    const decode = Schema.decodeSync(fromString)
-    return Atom.family((id: string) => f(decode(id)))
-  }
 
 // The `EventRow` key of a row with a UUID `id`. `patch` and `remove` carry
 // `{ id }`, and the entry's primary key is the id's string form, which reads

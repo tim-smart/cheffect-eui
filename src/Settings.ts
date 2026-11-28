@@ -4,90 +4,26 @@ import * as Exit from "effect/Exit"
 import * as Schema from "effect/Schema"
 import * as SchemaTransformation from "effect/SchemaTransformation"
 import * as Option from "effect/Option"
-import * as Atom from "effect/reactivity/Atom"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
-import { kvsRuntime } from "./atoms"
+import type * as EventJournal from "effect/eventlog/EventJournal"
+import type * as EventLog from "effect/eventlog/EventLog"
+import type * as IndexedDb from "@effect/platform-browser/IndexedDb"
+import type { IndexedDbQueryError } from "@effect/platform-browser/IndexedDbQueryBuilder"
+import * as LocalSetting from "./lib/LocalSetting"
+import type { QueryBuilder } from "./IndexedDb"
 import * as Function from "effect/Function"
 import * as Effect from "effect/Effect"
-import { eventLogAtom, writeEventAtom } from "./EventLog"
+import { writeEvent } from "./EventLog"
 import { exportAll, ExportFileJson, importAll } from "./ExportFile"
-import * as Layer from "effect/Layer"
 import * as Stream from "effect/Stream"
 import { toast } from "@/lib/toast"
 import { withToast } from "./lib/withToast"
 import { SettingEvent } from "./Settings/Events"
-import { SettingsRepo } from "./Settings/Repo"
-
-// Every setting's encoded value, kept live from the `settings` snapshot.
-const settingsRuntime = Atom.runtime((get) =>
-  SettingsRepo.layer.pipe(Layer.provideMerge(get(eventLogAtom.layer))),
-).pipe(Atom.keepAlive)
-
-const settingValuesAtom = settingsRuntime
-  .atom(SettingsRepo.useSync((_) => _.stream).pipe(Stream.unwrap))
-  .pipe(Atom.keepAlive)
+import { SettingsRepo, type SettingValues } from "./Settings/Repo"
 
 // A setting's value is its encoded `Option` as a JSON string. A cleared
 // setting, or one that no longer decodes, reads as `None` and falls back to
-// the initial value.
-const makeAtom = <S extends Schema.Codec<any, any>>(setting: Setting<S>) => {
-  const schema: Schema.Codec<S["Type"], S["Encoded"]> = setting.schema
-  const valueSchema = Schema.fromJsonString(
-    Schema.toCodecJson(Schema.Option(schema)),
-  )
-  const decodeValue = Schema.decodeUnknownOption(valueSchema)
-  const read = Atom.make((get) =>
-    AsyncResult.map(get(settingValuesAtom), (values) =>
-      Option.fromUndefinedOr(values.get(setting.name)).pipe(
-        Option.flatMap(decodeValue),
-        Option.flatten,
-        setting.initialValue
-          ? Option.orElse(() => Option.some(setting.initialValue!))
-          : Function.identity,
-      ),
-    ),
-  )
-
-  const cacheAtom =
-    setting.cached &&
-    Atom.kvs({
-      runtime: kvsRuntime,
-      key: `setting:${setting.name}`,
-      schema: Schema.Option(schema),
-      defaultValue: Option.none,
-    })
-
-  return Atom.writable(
-    (get) => {
-      const result = get(read)
-      const isSuccess = AsyncResult.isSuccess(result)
-      if (isSuccess || !cacheAtom) {
-        if (cacheAtom && isSuccess) {
-          get.set(cacheAtom, result.value)
-        }
-        return result
-      }
-      const cached = get(cacheAtom)
-      if (Option.isSome(cached)) {
-        return AsyncResult.success(cached)
-      }
-      return result
-    },
-    (ctx, newValue: Option.Option<S["Type"]>) => {
-      ctx.set(
-        writeEventAtom,
-        SettingEvent.set({
-          id: setting.name,
-          value: Schema.encodeSync(valueSchema)(newValue),
-        }),
-      )
-      if (cacheAtom) {
-        ctx.set(cacheAtom, newValue)
-      }
-    },
-  )
-}
-
+// the initial value. A `cached` setting also keeps its last value in
+// localStorage, so a page that needs it at once doesn't wait for the store.
 export class Setting<S extends Schema.Codec<any, any>> extends Data.Class<{
   name: string
   label: string
@@ -95,12 +31,76 @@ export class Setting<S extends Schema.Codec<any, any>> extends Data.Class<{
   schemaInput: Schema.Codec<Option.Option<S["Type"]>, string>
   initialValue?: S["Type"] | undefined
   cached?: boolean | undefined
-  atomOverride?: Atom.Writable<
-    AsyncResult.AsyncResult<Option.Option<S["Type"]>>,
-    Option.Option<S["Type"]>
-  >
 }> {
-  readonly atom = this.atomOverride ?? makeAtom(this)
+  private readonly valueSchema = Schema.fromJsonString(
+    Schema.toCodecJson(
+      Schema.Option(this.schema as Schema.Codec<S["Type"], S["Encoded"]>),
+    ),
+  )
+
+  private readonly cache = this.cached
+    ? LocalSetting.make({
+        key: `setting:${this.name}`,
+        schema: Schema.Option(
+          this.schema as Schema.Codec<S["Type"], S["Encoded"]>,
+        ),
+        defaultValue: Option.none,
+      })
+    : undefined
+
+  private readonly decode = (values: SettingValues): Option.Option<S["Type"]> =>
+    Option.fromUndefinedOr(values.get(this.name)).pipe(
+      Option.flatMap(Schema.decodeUnknownOption(this.valueSchema)),
+      Option.flatten,
+      this.initialValue !== undefined
+        ? Option.orElse(() => Option.some(this.initialValue!))
+        : Function.identity,
+    )
+
+  /** The value, then every change */
+  get changes(): Stream.Stream<
+    Option.Option<S["Type"]>,
+    IndexedDbQueryError,
+    SettingsRepo
+  > {
+    const cache = this.cache
+    const live = SettingsRepo.useSync((_) => _.stream).pipe(
+      Stream.unwrap,
+      Stream.map(this.decode),
+      Stream.changes,
+    )
+    if (cache === undefined) return live
+    const cached = cache.current()
+    return Stream.concat(
+      Option.isSome(cached) ? Stream.make(cached) : Stream.empty,
+      live.pipe(Stream.tap((value) => cache.set(value))),
+    ).pipe(Stream.changes)
+  }
+
+  /** The current value */
+  get get(): Effect.Effect<
+    Option.Option<S["Type"]>,
+    IndexedDbQueryError,
+    SettingsRepo
+  > {
+    return Stream.runHead(this.changes).pipe(Effect.map(Option.flatten))
+  }
+
+  /** Writes a new value; `None` clears it */
+  set(
+    value: Option.Option<S["Type"]>,
+  ): Effect.Effect<
+    void,
+    EventJournal.EventJournalError | IndexedDbQueryError,
+    EventLog.EventLog | QueryBuilder | IndexedDb.IndexedDb
+  > {
+    return writeEvent(
+      SettingEvent.set({
+        id: this.name,
+        value: Schema.encodeSync(this.valueSchema)(value),
+      }),
+    ).pipe(Effect.andThen(this.cache ? this.cache.set(value) : Effect.void))
+  }
 }
 
 const OptionFromString = Schema.String.pipe(
@@ -186,54 +186,50 @@ export const mealPlanWeekStart = new Setting({
 
 // Export and import
 //
-// Both go through the EventLog runtime, so export works offline, with sync
-// off and before the remote has ever connected. Export keeps the share-only
-// behaviour: where files can't be shared it does nothing.
+// Both run on the EventLog, so export works offline, with sync off and before
+// the remote has ever connected. Export keeps the share-only behaviour: where
+// files can't be shared it does nothing.
 
-export const exportAllAtom = eventLogAtom.fn<void>()(
-  Effect.fnUntraced(function* () {
-    const json = yield* exportAll.pipe(
-      Effect.flatMap(Schema.encodeEffect(ExportFileJson)),
-    )
-    const file = new File([json], `cheffect-${new Date().toISOString()}.txt`, {
-      type: "text/plain",
-    })
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file] })
-    }
-  }),
-)
+export const exportAllData = Effect.gen(function* () {
+  const json = yield* exportAll.pipe(
+    Effect.flatMap(Schema.encodeEffect(ExportFileJson)),
+  )
+  const file = new File([json], `cheffect-${new Date().toISOString()}.txt`, {
+    type: "text/plain",
+  })
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] })
+  }
+})
 
 // A file that doesn't decode writes nothing. One that fails part way can be
 // imported again, because import merges.
-export const importAllAtom = eventLogAtom.fn<File>()(
-  Effect.fnUntraced(
-    function* (file) {
-      const text = yield* Effect.promise(() => file.text())
-      yield* importAll(text)
-    },
-    withToast(() => ({
-      loading: "Importing data",
-      onExit(exit, toastId) {
-        if (Exit.isSuccess(exit)) {
-          return toast.success("Data imported", {
-            id: toastId,
-            cancel: undefined,
-          })
-        }
-        const error = Cause.squash(exit.cause)
-        if (Schema.isSchemaError(error)) {
-          return toast.error("This file can't be imported. Nothing changed.", {
-            id: toastId,
-            cancel: undefined,
-            description: error.message,
-          })
-        }
-        toast.error("Import didn't finish. Import the file again.", {
+export const importAllData = Effect.fnUntraced(
+  function* (file: File) {
+    const text = yield* Effect.promise(() => file.text())
+    yield* importAll(text)
+  },
+  withToast(() => ({
+    loading: "Importing data",
+    onExit(exit, toastId) {
+      if (Exit.isSuccess(exit)) {
+        return toast.success("Data imported", {
           id: toastId,
           cancel: undefined,
         })
-      },
-    })),
-  ),
+      }
+      const error = Cause.squash(exit.cause)
+      if (Schema.isSchemaError(error)) {
+        return toast.error("This file can't be imported. Nothing changed.", {
+          id: toastId,
+          cancel: undefined,
+          description: error.message,
+        })
+      }
+      toast.error("Import didn't finish. Import the file again.", {
+        id: toastId,
+        cancel: undefined,
+      })
+    },
+  })),
 )

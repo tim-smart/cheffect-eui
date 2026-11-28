@@ -2,8 +2,7 @@
  * Navigation for modules outside the component tree, such as a toast's
  * "View" button or the AI assistant. `main.ts` connects it to the Router.
  */
-import * as Atom from "effect/reactivity/Atom"
-import { appRegistry } from "./registry"
+import * as Cell from "./Cell"
 
 export interface CurrentLocation {
   readonly pathname: string
@@ -21,12 +20,9 @@ const initialLocation = (): CurrentLocation =>
       }
 
 /** The location the Router last settled on */
-export const locationAtom = Atom.make<CurrentLocation>(initialLocation()).pipe(
-  Atom.keepAlive,
-)
+export const location: Cell.Cell<CurrentLocation> = Cell.of(initialLocation())
 
-export const currentLocation = (): CurrentLocation =>
-  appRegistry.get(locationAtom)
+export const currentLocation = (): CurrentLocation => location.get()
 
 type Navigator = (
   href: string,

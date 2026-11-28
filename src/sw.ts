@@ -24,7 +24,9 @@ registerRoute(
     cacheName: imageCacheName,
     // Workbox types its plugin hooks without `undefined`, which
     // exactOptionalPropertyTypes rejects
-    plugins: [new CacheableResponsePlugin({ statuses: [0, 200] }) as WorkboxPlugin],
+    plugins: [
+      new CacheableResponsePlugin({ statuses: [0, 200] }) as WorkboxPlugin,
+    ],
   }),
 )
 

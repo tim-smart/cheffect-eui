@@ -2,13 +2,12 @@
  * Toasts that any module can post, with sonner's call shape: `toast(title)`,
  * `toast.success`, `toast.error`, `toast.loading` and `toast.dismiss`.
  * Passing an existing `id` replaces that toast, so a loading toast turns into
- * its result. The `Toaster` component renders `toastsAtom`.
+ * its result. The `Toaster` component shows `toasts`.
  *
  * Callbacks stay in this module, keyed by toast id, so the list itself is
- * plain data a component can hold.
+ * plain data. The `Toaster` reads it through the `Toasts` query.
  */
-import * as Atom from "effect/reactivity/Atom"
-import { appRegistry } from "./registry"
+import * as Cell from "./Cell"
 
 export type ToastKind = "default" | "success" | "error" | "loading"
 
@@ -36,9 +35,9 @@ export interface ToastOptions {
   readonly onDismiss?: (() => void) | undefined
 }
 
-export const toastsAtom = Atom.make<ReadonlyArray<ToastEntry>>([]).pipe(
-  Atom.keepAlive,
-)
+export const toasts: Cell.Cell<ReadonlyArray<ToastEntry>> = Cell.of<
+  ReadonlyArray<ToastEntry>
+>([])
 
 interface Handlers {
   readonly action: ToastButton | undefined
@@ -59,7 +58,8 @@ const show = (
   const previous = handlers.get(id)
   if (previous?.timer !== undefined) clearTimeout(previous.timer)
   const duration =
-    options.duration ?? (kind === "loading" ? Infinity : kind === "error" ? 6000 : 4000)
+    options.duration ??
+    (kind === "loading" ? Infinity : kind === "error" ? 6000 : 4000)
   handlers.set(id, {
     action: options.action,
     cancel: options.cancel,
@@ -76,28 +76,24 @@ const show = (
     actionLabel: options.action?.label,
     cancelLabel: options.cancel?.label,
   }
-  appRegistry.update(toastsAtom, (toasts) =>
-    toasts.some((toast) => toast.id === id)
-      ? toasts.map((toast) => (toast.id === id ? entry : toast))
-      : [...toasts, entry].slice(-4),
+  toasts.update((list) =>
+    list.some((toast) => toast.id === id)
+      ? list.map((toast) => (toast.id === id ? entry : toast))
+      : [...list, entry].slice(-4),
   )
   return id
 }
 
 const dismiss = (id?: string | number): void => {
   const ids =
-    id === undefined
-      ? appRegistry.get(toastsAtom).map((toast) => toast.id)
-      : [String(id)]
+    id === undefined ? toasts.get().map((toast) => toast.id) : [String(id)]
   for (const key of ids) {
     const entry = handlers.get(key)
     if (entry?.timer !== undefined) clearTimeout(entry.timer)
     handlers.delete(key)
     entry?.onDismiss?.()
   }
-  appRegistry.update(toastsAtom, (toasts) =>
-    toasts.filter((toast) => !ids.includes(toast.id)),
-  )
+  toasts.update((list) => list.filter((toast) => !ids.includes(toast.id)))
 }
 
 /** Runs a toast's action or cancel button, then closes the toast */

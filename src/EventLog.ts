@@ -14,7 +14,8 @@ import * as EventLogEncryption from "effect/eventlog/EventLogEncryption"
 import { StoreId } from "effect/eventlog/EventLogMessage"
 import * as EventLogRemote from "effect/eventlog/EventLogRemote"
 import * as KeyValueStore from "effect/persistence/KeyValueStore"
-import * as Atom from "effect/reactivity/Atom"
+import * as Stream from "effect/Stream"
+import * as SubscriptionRef from "effect/SubscriptionRef"
 import * as Reactivity from "effect/reactivity/Reactivity"
 import * as RpcClient from "effect/rpc/RpcClient"
 import * as RpcSerialization from "effect/rpc/RpcSerialization"
@@ -22,7 +23,7 @@ import * as BrowserKeyValueStore from "@effect/platform-browser/BrowserKeyValueS
 import * as BrowserSocket from "@effect/platform-browser/BrowserSocket"
 import * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import { IndexedDbQueryError } from "@effect/platform-browser/IndexedDbQueryBuilder"
-import { kvsRuntime } from "./lib/atom"
+import * as LocalSetting from "./lib/LocalSetting"
 import { AiChatEvents } from "./AiChat/Events"
 import { AiChatLayer } from "./AiChat/Handlers"
 import { GroceriesLayer } from "./Groceries"
@@ -134,43 +135,27 @@ const IdentityLayer = Layer.effect(
   ]),
 )
 
-// Initialization completes before Atom.kvs reads, so it never generates or
-// persists a competing default identity. Changing the setting takes effect on
-// the next launch, before EventLog is built.
-const identitySettingsRuntime = Atom.runtime(
-  IdentityLayer.pipe(
-    Layer.provideMerge(BrowserKeyValueStore.layerLocalStorage),
-  ),
-)
-
-export const identityAtom = Atom.kvs({
-  runtime: identitySettingsRuntime,
+// The identity is generated before the EventLog layer builds, so reading it
+// never generates or persists a competing default. Changing it takes effect on
+// the next launch.
+export const identitySetting = LocalSetting.make({
   key: identityKey,
   schema: Schema.String,
-  mode: "async",
-  defaultValue: (): string => {
-    throw new Error("Identity setting missing after initialization")
-  },
+  defaultValue: () => "",
 })
 
-export const syncServerUrlAtom = Atom.kvs({
-  runtime: kvsRuntime,
+export const syncServerUrlSetting = LocalSetting.make({
   key: syncServerUrlKey,
   schema: Schema.OptionFromNullishOr(Schema.String, undefined),
   defaultValue: Option.none,
 })
 
-export const syncEnabledAtom = Atom.kvs({
-  runtime: kvsRuntime,
+export const syncEnabledSetting = LocalSetting.make({
   key: syncEnabledKey,
   schema: Schema.Boolean,
   defaultValue: () => false,
 })
 
-// The URL to connect to, or none. Sync needs both the toggle and a URL, so a
-// first launch never touches the network. A blank setting falls back to
-// `defaultUrl`. `http(s)` is accepted and mapped to `ws(s)`; otherwise the URL
-// is used as typed.
 export const resolveSyncUrl = (options: {
   readonly enabled: boolean
   readonly url: Option.Option<string>
@@ -197,31 +182,40 @@ export const defaultSyncServerUrl = (): Option.Option<string> =>
 
 // The server this device syncs with once sync is on: the setting, or the
 // default. Share links carry it, and Enable Sync needs one.
-export const serverUrlAtom = Atom.make((get) =>
-  resolveSyncUrl({
-    enabled: true,
-    url: get(syncServerUrlAtom),
-    defaultUrl: defaultSyncServerUrl(),
-  }),
+export const serverUrlOf = (
+  url: Option.Option<string>,
+): Option.Option<string> =>
+  resolveSyncUrl({ enabled: true, url, defaultUrl: defaultSyncServerUrl() })
+
+const syncUrlOf = (enabled: boolean, url: Option.Option<string>) =>
+  enabled ? serverUrlOf(url) : Option.none<string>()
+
+export const syncUrl: Effect.Effect<Option.Option<string>> = Effect.zipWith(
+  syncEnabledSetting.get,
+  syncServerUrlSetting.get,
+  syncUrlOf,
 )
 
-export const syncUrlAtom = Atom.make((get) =>
-  get(syncEnabledAtom) ? get(serverUrlAtom) : Option.none(),
-)
+export const syncUrlChanges: Stream.Stream<Option.Option<string>> =
+  syncEnabledSetting.changes.pipe(
+    Stream.zipLatest(syncServerUrlSetting.changes),
+    Stream.map(([enabled, url]) => syncUrlOf(enabled, url)),
+    Stream.changes,
+  )
 
 // Off by default. The sync server only ever sees encrypted entries, but import
 // URLs and video ids go to it in plain text.
-export const syncServerImportsAtom = Atom.kvs({
-  runtime: kvsRuntime,
+export const syncServerImportsSetting = LocalSetting.make({
   key: syncServerImportsKey,
   schema: Schema.Boolean,
   defaultValue: () => false,
 })
 
 // The sync URL imports go through, or none for the build's own endpoints.
-export const importServerUrlAtom = Atom.make((get) =>
-  get(syncServerImportsAtom) ? get(syncUrlAtom) : Option.none(),
-)
+export const importServerUrl: Effect.Effect<Option.Option<string>> =
+  Effect.flatMap(syncServerImportsSetting.get, (imports) =>
+    imports ? syncUrl : Effect.succeedNone,
+  )
 
 const syncServerProtocols = new Set(["ws:", "wss:", "http:", "https:"])
 
@@ -401,34 +395,82 @@ export class EventLogClient extends Context.Service<
   static readonly layer = Layer.effect(EventLogClient, makeClient)
 }
 
-export const eventLogAtom = Atom.runtime(
-  EventLogClient.layer.pipe(
-    Layer.provideMerge(EventLogLayer),
-    Layer.provideMerge(IdentityLayer),
-    Layer.provideMerge(QueryBuilder.layer),
-    Layer.provideMerge(layerIndexedDb),
-    Layer.provideMerge(Reactivity.layer),
-  ),
+// Everything that reads and writes the local store: the EventLog with its
+// handlers, its client, the identity and the IndexedDB query builder. One
+// instance for the app, which `AppServices` provides to the component tree.
+export const EventLogServices = EventLogClient.layer.pipe(
+  Layer.provideMerge(EventLogLayer),
+  Layer.provideMerge(IdentityLayer),
+  Layer.provideMerge(QueryBuilder.layer),
+  Layer.provideMerge(layerIndexedDb),
+  Layer.provideMerge(Reactivity.layer),
 )
 
-export const clientAtom = eventLogAtom.atom(EventLogClient)
+const remoteLayer = (url: string) =>
+  EventLogRemote.layerEncrypted.pipe(
+    Layer.provide(
+      RpcClient.layerProtocolSocket({ retryTransientErrors: true }),
+    ),
+    Layer.provide(RpcSerialization.layerSchemaBinary()),
+    Layer.provide(BrowserSocket.layerWebSocket(url)),
+  )
 
-export const remoteAtom = Atom.runtime((get) =>
-  Effect.gen(function* () {
-    const url = yield* get.some(syncUrlAtom)
-    // The new remote is built before the old one is released, and the shared
-    // MemoMap would hand the old one back, still on the old server. The
-    // Registry stays shared so the remote registers with the EventLog.
-    return Layer.fresh(EventLogRemote.layerEncrypted).pipe(
-      Layer.provide(EventLog.layerRegistry),
-      Layer.provide(
-        RpcClient.layerProtocolSocket({ retryTransientErrors: true }),
-      ),
-      Layer.provide(RpcSerialization.layerSchemaBinary()),
-      Layer.provide(BrowserSocket.layerWebSocket(url)),
-    )
-  }).pipe(Layer.unwrap),
-)
+/**
+ * The connection to the sync server, while sync is on. It follows the sync
+ * settings: a new URL builds a new remote and releases the old one, and turning
+ * sync off releases it. It registers with the EventLog's Registry, which syncs
+ * through it.
+ */
+export class SyncRemote extends Context.Service<
+  SyncRemote,
+  {
+    /** The connected remote, if sync is on */
+    readonly current: Effect.Effect<
+      Option.Option<EventLogRemote.EventLogRemote["Service"]>
+    >
+  }
+>()("cheffect/EventLog/SyncRemote") {
+  static readonly layer = Layer.effect(
+    SyncRemote,
+    Effect.gen(function* () {
+      const context = yield* Effect.context<EventLog.Registry>()
+      const current = yield* SubscriptionRef.make(
+        Option.none<EventLogRemote.EventLogRemote["Service"]>(),
+      )
+      yield* syncUrlChanges.pipe(
+        Stream.switchMap((url) =>
+          Option.match(url, {
+            onNone: () =>
+              Stream.fromEffect(SubscriptionRef.set(current, Option.none())),
+            onSome: (url) =>
+              Stream.fromEffect(
+                Effect.gen(function* () {
+                  const remote = yield* Layer.build(remoteLayer(url)).pipe(
+                    Effect.provideContext(context),
+                  )
+                  yield* SubscriptionRef.set(
+                    current,
+                    Option.some(
+                      Context.get(remote, EventLogRemote.EventLogRemote),
+                    ),
+                  )
+                  return yield* Effect.never
+                }).pipe(
+                  Effect.ensuring(SubscriptionRef.set(current, Option.none())),
+                  Effect.tapCause(Effect.logWarning),
+                  Effect.scoped,
+                  Effect.ignore,
+                ),
+              ),
+          }),
+        ),
+        Stream.runDrain,
+        Effect.forkScoped,
+      )
+      return SyncRemote.of({ current: SubscriptionRef.get(current) })
+    }),
+  )
+}
 
 // Durability barrier
 //
@@ -505,7 +547,7 @@ export const durabilityBarrier: Effect.Effect<
 // Every write ends with the durability barrier, so there is no second
 // "persisted" API to forget. Effects that write (atoms, the AI tools, the
 // extraction manager, the dev seed) use `writeEvent`, or `writeEvents` for
-// many at once; components write through `writeEventAtom` and `writeEventsAtom`.
+// many at once; components write through Commands that call them.
 
 const writeUnbarriered = (
   payload: EventPayload,
@@ -542,19 +584,3 @@ export const writeEvents = (
     )
     yield* durabilityBarrier
   })
-
-export const writeEventAtom = eventLogAtom
-  .fn<EventPayload>()(
-    (payload) => writeEvent(payload).pipe(Effect.tapCause(Effect.logWarning)),
-    { concurrent: true },
-  )
-  .pipe(Atom.keepAlive)
-
-export const writeEventsAtom = eventLogAtom
-  .fn<ReadonlyArray<EventPayload>>()(
-    (payloads) =>
-      writeEvents(payloads).pipe(Effect.tapCause(Effect.logWarning)),
-    { concurrent: true },
-  )
-  .pipe(Atom.keepAlive)
-

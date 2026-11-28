@@ -1,12 +1,10 @@
-import * as Atom from "effect/reactivity/Atom"
-import * as AsyncResult from "effect/reactivity/AsyncResult"
-import * as AtomRegistry from "effect/reactivity/AtomRegistry"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Ref from "effect/Ref"
+import * as Schedule from "effect/Schedule"
 import * as Stream from "effect/Stream"
 import { toast } from "@/lib/toast"
-import { dismissTimerAtom, timerUiStateAtom } from "./atoms"
+import { dismissTimer, timerUiStatesStream } from "./timers"
 import * as FiberHandle from "effect/FiberHandle"
 import type { Timer, TimerId } from "@/domain/Timer"
 
@@ -24,7 +22,11 @@ declare global {
 
 export const TimerNotifications = Layer.effectDiscard(
   Effect.gen(function* () {
-    const registry = yield* AtomRegistry.AtomRegistry
+    const run = Effect.runForkWith(
+      yield* Effect.context<Effect.Services<ReturnType<typeof dismissTimer>>>(),
+    )
+    const dismiss = (timerId: TimerId) =>
+      run(dismissTimer(timerId).pipe(Effect.tapCause(Effect.logWarning)))
     const notifiedRef = yield* Ref.make<Map<string, Timer>>(new Map())
 
     const notify = (timerId: TimerId, label: string) =>
@@ -37,11 +39,11 @@ export const TimerNotifications = Layer.effectDiscard(
               if (toastId !== undefined) {
                 toast.dismiss(toastId)
               }
-              registry.set(dismissTimerAtom, timerId)
+              dismiss(timerId)
             },
           },
           onDismiss: () => {
-            registry.set(dismissTimerAtom, timerId)
+            dismiss(timerId)
           },
         })
       })
@@ -79,9 +81,9 @@ export const TimerNotifications = Layer.effectDiscard(
 
     // Only a successful read says which timers exist. A failed one keeps the
     // last state, so it can't silence a ringing timer.
-    yield* AtomRegistry.toStream(registry, timerUiStateAtom).pipe(
-      Stream.filter(AsyncResult.isSuccess),
-      Stream.map((result) => result.value),
+    yield* timerUiStatesStream.pipe(
+      Stream.tapCause(Effect.logWarning),
+      Stream.retry(Schedule.spaced("5 seconds")),
       Stream.runForEach(
         Effect.fnUntraced(function* (timerStates) {
           const notified = yield* Ref.get(notifiedRef)
@@ -123,5 +125,3 @@ export const TimerNotifications = Layer.effectDiscard(
     )
   }),
 )
-
-export const timerNotificationsAtom = Atom.runtime(TimerNotifications)

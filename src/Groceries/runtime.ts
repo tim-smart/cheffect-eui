@@ -1,15 +1,14 @@
 import * as DateTime from "effect/DateTime"
 import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
-import * as Atom from "effect/reactivity/Atom"
+import * as Cell from "@/lib/Cell"
 import {
   type GroceryAisle,
   GroceryItem,
   type GroceryItemId,
   normalizeIngredientName,
 } from "@/domain/GroceryItem"
-import { type EventPayload, eventLogAtom, writeEvents } from "@/EventLog"
+import { type EventPayload, writeEvents } from "@/EventLog"
 import {
   GroceryItemEvent,
   groceryItemChange,
@@ -18,12 +17,6 @@ import {
 } from "./Events"
 import { GroceryRepo, learnedAisle } from "./Repo"
 import { planGroceryAdds } from "./tidy"
-
-// The repo shares the EventLog runtime's query builder and Reactivity, so
-// handler writes reload its snapshots.
-export const groceriesRuntime = Atom.runtime((get) =>
-  GroceryRepo.layer.pipe(Layer.provideMerge(get(eventLogAtom.layer))),
-).pipe(Atom.keepAlive)
 
 // Writes
 //
@@ -163,37 +156,10 @@ export const deleteGroceryItems = (ids: ReadonlyArray<GroceryItemId>) =>
   writeGroceryItems(ids.map((id) => ({ op: "remove", id }) as const))
 
 // Mutations
-//
-// Every call runs on its own fiber, so a second submit never interrupts the
-// first, and the atoms stay alive, so leaving the page doesn't either. A
-// runtime fn would also hold calls made while the runtime is still building
-// and then run only the latest one, dropping the rest; awaiting the runtime
-// inside each call keeps every one.
 
-type GroceriesServices =
-  typeof groceriesRuntime extends Atom.AtomRuntime<infer R, infer _E>
-    ? R
-    : never
-
-const groceriesMutation = <Arg, E>(
-  f: (
-    arg: Arg,
-    get: Atom.FnContext,
-  ) => Effect.Effect<void, E, GroceriesServices>,
-) =>
-  Atom.fn<Arg>()(
-    (arg, get) =>
-      Atom.getResult(groceriesRuntime).pipe(
-        Effect.flatMap((context) =>
-          f(arg, get).pipe(Effect.provideContext(context)),
-        ),
-      ),
-    { concurrent: true },
-  ).pipe(Atom.keepAlive)
-
-// The item the last typed-in add merged into, so its row can show where the
-// add went. `key` tells two merges into the same item apart.
-export const groceryMergedItemAtom = Atom.make<{
+/** The item the last typed-in add merged into, so its row can show where the
+ * add went. `key` tells two merges into the same item apart. */
+export const groceryMergedItem = Cell.of<{
   readonly id: string
   readonly key: number
 } | null>(null)
@@ -203,51 +169,39 @@ let mergeKey = 0
 // A typed-in item. Merged into the item already on its list under the same
 // name when the quantities add up, otherwise added with a guessed aisle when
 // it has none.
-export const groceryItemAddAtom = groceriesMutation(
-  Effect.fnUntraced(function* (item: GroceryItem, get: Atom.FnContext) {
-    const writes = yield* addGroceryItems([item])
-    const merged = writes.find((write) => write.op === "change")
-    if (merged !== undefined) {
-      get.set(groceryMergedItemAtom, {
-        id: merged.item.idString,
-        key: ++mergeKey,
-      })
-    }
-  }),
-)
+export const groceryItemAdd = Effect.fnUntraced(function* (item: GroceryItem) {
+  const writes = yield* addGroceryItems([item])
+  const merged = writes.find((write) => write.op === "change")
+  if (merged !== undefined) {
+    groceryMergedItem.set({ id: merged.item.idString, key: ++mergeKey })
+  }
+})
 
 // A user's own edit, which always teaches the item's aisle. A rename pins
 // the new name, so no alias redirects it: renaming an item back from an AI
 // rename sticks. It teaches no alias from the old name, since a user's rename
 // is as often a substitution ("milk" to "oat milk") as a correction.
-export const groceryItemEditAtom = groceriesMutation(
-  ({
-    previous,
-    item,
-  }: {
-    readonly previous: GroceryItem
-    readonly item: GroceryItem
-  }) =>
-    writeGroceryItems(
-      [{ op: "change", previous, item, userInitiated: true }],
-      previous.nameNormalized === item.nameNormalized
-        ? []
-        : [
-            IngredientAliasEvent.set({
-              name: item.name,
-              source: "user",
-              canonical: null,
-            }),
-          ],
-    ),
-)
+export const groceryItemEdit = ({
+  previous,
+  item,
+}: {
+  readonly previous: GroceryItem
+  readonly item: GroceryItem
+}) =>
+  writeGroceryItems(
+    [{ op: "change", previous, item, userInitiated: true }],
+    previous.nameNormalized === item.nameNormalized
+      ? []
+      : [
+          IngredientAliasEvent.set({
+            name: item.name,
+            source: "user",
+            canonical: null,
+          }),
+        ],
+  )
 
 // Adds the items picked from recipes to their list, merged into what's
-// already there and with a guessed aisle, as one batch. Stays waiting for a
-// few seconds after, so the button shows a check.
-export const addToGroceriesAtom = groceriesMutation(
-  Effect.fnUntraced(function* (items: ReadonlyArray<GroceryItem>) {
-    yield* addGroceryItems(items)
-    yield* Effect.sleep("3 seconds")
-  }),
-)
+// already there and with a guessed aisle, as one batch.
+export const addToGroceries = (items: ReadonlyArray<GroceryItem>) =>
+  Effect.asVoid(addGroceryItems(items))

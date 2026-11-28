@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
-import * as Atom from "effect/reactivity/Atom"
+import * as Cell from "./lib/Cell"
 import * as IndexedDb from "@effect/platform-browser/IndexedDb"
 import * as IndexedDbDatabase from "@effect/platform-browser/IndexedDbDatabase"
 import { IndexedDbTransaction } from "@effect/platform-browser/IndexedDbQueryBuilder"
@@ -174,23 +174,13 @@ export const withWriteTransaction =
 // the "close other tabs" screen and keeps probing until the upgrade can go
 // through, then reloads itself into a clean state.
 
-let databaseBlocked = false
-const blockedListeners = new Set<(blocked: boolean) => void>()
+/** Whether another tab holds the database back; the app shows a screen asking
+ * to close it */
+export const databaseBlocked: Cell.Cell<boolean> = Cell.of(false)
 
 export const setDatabaseBlocked = (blocked: boolean) => {
-  if (databaseBlocked === blocked) return
-  databaseBlocked = blocked
-  for (const listener of blockedListeners) listener(blocked)
+  if (databaseBlocked.get() !== blocked) databaseBlocked.set(blocked)
 }
-
-export const databaseBlockedAtom = Atom.make((get) => {
-  const listener = (blocked: boolean) => get.setSelf(blocked)
-  blockedListeners.add(listener)
-  get.addFinalizer(() => {
-    blockedListeners.delete(listener)
-  })
-  return databaseBlocked
-}).pipe(Atom.keepAlive)
 
 const reload = () => {
   window.location.reload()
